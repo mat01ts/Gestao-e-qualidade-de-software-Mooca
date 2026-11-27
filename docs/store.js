@@ -74,7 +74,7 @@
         return function () { sb.removeChannel(ch); };
       },
       async saveService(s) {
-        var row = { professional_id: s.proId, name: s.name, price: s.price, duration_min: s.dur, sort: s.sort || 0, active: true };
+        var row = { professional_id: s.proId, name: s.name, price: s.price, duration_min: s.dur, active: true }; if (s.sort != null) row.sort = s.sort;
         if (s.id) ck(await sb.from('services').update(row).eq('id', s.id)); else ck(await sb.from('services').insert(row));
       },
       async deleteService(id) {
@@ -124,9 +124,9 @@
       async login(email, pw) {
         var m = { 'rosilene@demo.com': 'rosilene', 'robervania@demo.com': 'robervania' }[String(email).trim().toLowerCase()];
         if (!m || pw !== 'demo') throw new Error('Demonstração: use rosilene@demo.com ou robervania@demo.com, senha demo.');
-        session = { email: email, proId: m }; sessionStorage.setItem('ra-demo-user', JSON.stringify(session)); return session;
+        session = { email: email, proId: m }; try { sessionStorage.setItem('ra-demo-user', JSON.stringify(session)); } catch (e) {} return session;
       },
-      async logout() { session = null; sessionStorage.removeItem('ra-demo-user'); },
+      async logout() { session = null; try { sessionStorage.removeItem('ra-demo-user'); } catch (e) {} },
       async me() { return session; },
       async bookings(proId) { var td = ymd(new Date()); return load().bookings.filter(function (b) { return b.proId === proId && b.date >= td; }).sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); }); },
       async addBooking(b) { var d = load(); if (taken(d, b)) { var e = new Error('taken'); e.code = 'taken'; throw e; } d.bookings.push(Object.assign({ id: uid(), createdAt: new Date().toISOString() }, b)); save(d); },

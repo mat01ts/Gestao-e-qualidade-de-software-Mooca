@@ -138,12 +138,12 @@ function vHome() {
     '<ol class="how"><li><b>1</b>Serviço</li><li><b>2</b>Dia e horário</li><li><b>3</b>Seus dados</li></ol></main>' +
     '<footer class="foot wrap"><span>Studio R.A · Robervania Porto &amp; Rosilene Leal</span><a href="#adm">' + IC.lock + 'Área das profissionais</a></footer>';
 }
+function proOrder() { return CFG.pros.slice().sort(function (a, b) { return (a.id === 'rosilene' ? 0 : 1) - (b.id === 'rosilene' ? 0 : 1); }); }
 function vServices() {
-  var secs = CFG.pros.slice().sort(function (a, b) { return (a.id === 'rosilene' ? 0 : 1) - (b.id === 'rosilene' ? 0 : 1); }).map(function (p) {
-    var list = p.services.length ? p.services.map(function (s) { return '<button class="row svc" data-a="svc" data-p="' + esc(p.id) + '" data-s="' + esc(s.id) + '"><span class="row-b"><b>' + esc(s.name) + '</b><small>' + dur(s.dur) + '</small></span><span class="price">' + brl(s.price) + '</span></button>'; }).join('') : '<div class="empty">' + esc(first(p.name)) + ' ainda está montando a lista de serviços.</div>';
-    return '<section class="panel" id="sec-' + esc(p.id) + '"><div class="panel-h">' + avatar(p, 'sm') + '<div><h3>' + esc(p.name) + '</h3><small class="muted">' + esc(p.role) + '</small></div></div><div class="rows">' + list + '</div></section>';
-  }).join('');
-  return bar('Escolha o serviço', 1, 'home') + '<main class="wrap view gap">' + secs + '<div class="end"></div></main>';
+  var p = byId(CFG.pros, S.pro) || proOrder()[0]; if (!p) return vHome(); S.pro = p.id;
+  var sw = '<div class="seg seg-pro" role="tablist" aria-label="Profissional">' + proOrder().map(function (x) { return '<button role="tab" aria-selected="' + (x.id === p.id) + '" class="' + (x.id === p.id ? 'on' : '') + '" data-a="pro" data-id="' + esc(x.id) + '">' + esc(first(x.name)) + '</button>'; }).join('') + '</div>';
+  var list = p.services.length ? p.services.map(function (s) { return '<button class="row svc" data-a="svc" data-p="' + esc(p.id) + '" data-s="' + esc(s.id) + '"><span class="row-b"><b>' + esc(s.name) + '</b><small>' + dur(s.dur) + '</small></span><span class="price">' + brl(s.price) + '</span></button>'; }).join('') : '<div class="empty">' + esc(first(p.name)) + ' ainda está montando a lista de serviços.</div>';
+  return bar('Escolha o serviço', 1, 'home') + '<main class="wrap view gap">' + sw + '<section class="panel" id="sec-' + esc(p.id) + '"><div class="panel-h">' + avatar(p, 'sm') + '<div><h3>' + esc(p.name) + '</h3><small class="muted">' + esc(p.role) + '</small></div></div><div class="rows">' + list + '</div></section><div class="end"></div></main>';
 }
 function pickHead(p, s) {
   return '<div class="pick">' + avatar(p, 'sm') + '<div class="pick-b"><b>' + esc(s.name) + '</b><small>com ' + esc(first(p.name)) + ' · ' + dur(s.dur) + '</small></div><span class="price">' + brl(s.price) + '</span></div>';
@@ -339,7 +339,7 @@ function updateDot() { var n = pending(), d = document.querySelector('.bnav [dat
 function refreshBook() {
   var p = myPro(); if (!p) return Promise.resolve();
   return store.bookings(p.id).then(function (b) {
-    var oldN = pending(); A.book = b;
+    var oldN = A.loaded ? pending() : Infinity; A.book = b; A.loaded = true;
     if (A.tab === 'agenda') renderLive();
     updateDot(); if (pending() > oldN) toast('Novo pedido na agenda');
     var pl = $('pill'); if (pl) { pl.className = 'pill on'; pl.innerHTML = '<i></i>Ao vivo'; }
@@ -361,7 +361,7 @@ function money(v) { var n = parseFloat(String(v).replace(/\./g, '').replace(',',
 function readForm() { var n = $('f-name'), p = $('f-phone'); if (n) S.name = n.value; if (p) S.phone = p.value; }
 var ACT = {
   home: function () { stopLive(); A.add = A.formSvc = null; if (isAdm()) history.replaceState(null, '', location.pathname + location.search); S.view = 'home'; render(); loadTaken().then(function () { if (!isAdm() && S.view === 'home') render(); }); },
-  pro: function (el) { tap(); S.view = 'services'; render(); var s = $('sec-' + el.dataset.id); if (s && el.dataset.id !== 'rosilene') s.scrollIntoView({ block: 'start' }); },
+  pro: function (el) { tap(); var changed = S.pro !== el.dataset.id; S.pro = el.dataset.id; if (changed) { S.svc = S.date = S.time = S.month = null; } if (S.view === 'services') { lastKey = ''; } S.view = 'services'; render(); },
   svc: function (el) { tap(); S.pro = el.dataset.p; S.svc = el.dataset.s; S.time = null; S.date = null; S.month = null; go('time'); loadTaken().then(function () { if (S.view === 'time') render(); }); },
   services: function () { go('services'); },
   day: function (el) { tap(); S.date = el.dataset.d; S.month = mkey(S.date); S.time = null; render(); },
@@ -388,9 +388,9 @@ var ACT = {
   login: function () {
     if (A.busy) return; var m = $('l-mail').value.trim(), pw = $('l-pw').value; if (!m || !pw) { $('l-err').textContent = 'Digite e-mail e senha.'; return; }
     A.busy = true; ls('ra-mail', m);
-    store.login(m, pw).then(function (me) { A.busy = false; A.me = me; A.tab = 'agenda'; render(); enterAdmin(); }, function (e) { A.busy = false; render(); $('l-err').textContent = e.message; $('l-mail').value = m; });
+    store.login(m, pw).then(function (me) { A.busy = false; A.me = me; A.book = []; A.loaded = false; A.tab = 'agenda'; render(); enterAdmin(); }, function (e) { A.busy = false; render(); $('l-err').textContent = e.message; $('l-mail').value = m; });
   },
-  logout: function () { stopLive(); store.logout().then(function () { A.me = null; A.book = []; render(); }); },
+  logout: function () { stopLive(); store.logout().then(function () { A.me = null; A.book = []; A.loaded = false; A.add = A.formSvc = null; render(); }); },
   tab: function (el) { if (A.tab === el.dataset.t) return; tap(); A.tab = el.dataset.t; A.add = null; A.formSvc = null; A.confirm = null; render(); },
   adate: function (el) { tap(); A.date = el.dataset.d; A.month = mkey(A.date); A.wstart = weekStart(A.date); renderLive(); var dp = $('dayp'); if (dp) dp.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   adate2: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); render(); },
