@@ -6,7 +6,7 @@ var WEEK = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábad
 var WK3 = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], WK1 = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 var MON = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 var MONL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-var ST = { novo: 'Novo pedido', confirmado: 'Confirmado', concluido: 'Concluído' };
+var ST = { novo: 'Aguardando aprovação', confirmado: 'Confirmado', concluido: 'Concluído' };
 var WA = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.2c0-.1-.2-.2-.4-.3z"/></svg>';
 var OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
@@ -108,7 +108,7 @@ function msg(p, s) { return 'Olá, ' + first(p.name) + '! Quero confirmar meu ag
 function vDone() {
   var p = byId(CFG.pros, S.pro), s = p && byId(p.services, S.svc); if (!p || !s) { S.view = 'home'; return vHome(); }
   var url = 'https://wa.me/' + wanum(p.whats) + '?text=' + encodeURIComponent(msg(p, s));
-  return '<main class="wrap done view"><div class="seal">' + OK + '</div><h2>Horário reservado, ' + esc(first(S.name)) + '!</h2><p>Ele já está na agenda de ' + esc(first(p.name)) + '. Avise por WhatsApp para ela confirmar com você.</p>' + sumHtml(p, s, true) +
+  return '<main class="wrap done view"><div class="seal">' + OK + '</div><h2>Pedido enviado, ' + esc(first(S.name)) + '!</h2><p>Seu horário já aparece na agenda de ' + esc(first(p.name)) + ' e <b>aguarda a aprovação dela</b>. A confirmação chega pelo WhatsApp.</p>' + sumHtml(p, s, true) +
     '<div style="margin-top:10px"><button class="link" data-a="copy">' + (S.copied ? 'Mensagem copiada' : 'Copiar mensagem') + '</button><br><button class="link" data-a="again">Fazer outro agendamento</button></div><div class="spacer" style="height:120px"></div></main>' +
     '<div class="cta"><div><a class="btn wa" href="' + esc(url) + '" target="_blank" rel="noopener">' + WA + 'Avisar ' + esc(first(p.name)) + ' no WhatsApp</a></div></div>';
 }
@@ -129,13 +129,13 @@ function vAdmin() {
   return demoBanner() + '<div class="bar"><div class="wrap"><button class="back" data-a="home">‹ Sair</button><h2>' + esc(first(p.name)) + '</h2><span class="pill on" id="pill"><i></i>Ao vivo</span></div><div class="wrap tabs" role="tablist">' + tabs.map(function (t) { return '<button role="tab" class="' + (A.tab === t[0] ? 'on' : '') + '" data-a="tab" data-t="' + t[0] + '">' + t[1] + (t[0] === 'agenda' && n ? '<span class="dot">' + n + '</span>' : '') + '</button>'; }).join('') + '</div></div>' +
     '<main class="wrap view" style="padding-bottom:60px" id="body">' + (A.tab === 'agenda' ? '<div id="live"></div>' : A.tab === 'servicos' ? tabServ(p) : A.tab === 'horarios' ? tabHor(p) : tabSet(p)) + '</main>';
 }
-function bookCard(b) {
+function bookCard(b, showDate) {
   var wa = 'https://wa.me/' + wanum(b.phone) + '?text=' + encodeURIComponent('Olá, ' + first(b.name) + '! Aqui é do Studio R.A. Seu horário de ' + b.svcName + ' está confirmado para ' + dlong(b.date) + ' às ' + b.time + '.');
   var a = '';
-  if (b.status === 'novo') a = '<button class="mb f" data-a="st" data-id="' + esc(b.id) + '" data-v="confirmado">Confirmar</button>' + (b.phone ? '<a class="mb" target="_blank" rel="noopener" href="' + esc(wa) + '">WhatsApp</a>' : '') + '<button class="mb d" data-a="st" data-id="' + esc(b.id) + '" data-v="cancelado">Recusar</button>';
+  if (b.status === 'novo') a = '<button class="mb f" data-a="st" data-id="' + esc(b.id) + '" data-v="confirmado">Aprovar</button>' + (b.phone ? '<a class="mb" target="_blank" rel="noopener" href="' + esc(wa) + '">WhatsApp</a>' : '') + '<button class="mb d" data-a="st" data-id="' + esc(b.id) + '" data-v="cancelado">Recusar</button>';
   else if (b.status === 'confirmado') a = '<button class="mb g" data-a="st" data-id="' + esc(b.id) + '" data-v="concluido">Concluir</button>' + (b.phone ? '<a class="mb" target="_blank" rel="noopener" href="' + esc(wa) + '">WhatsApp</a>' : '') + '<button class="mb d" data-a="st" data-id="' + esc(b.id) + '" data-v="cancelado">Cancelar</button>';
   else if (b.status === 'concluido') a = '<button class="mb" data-a="st" data-id="' + esc(b.id) + '" data-v="confirmado">Reabrir</button>';
-  return '<div class="bk ' + esc(b.status) + '"><div class="top"><strong>' + esc(b.name) + '</strong><span class="st">' + esc(ST[b.status] || b.status) + '</span></div><small>' + esc(b.svcName) + ' · ' + brl(b.price) + (b.pay ? ' · ' + esc(b.pay) : '') + (b.phone ? '<br>' + esc(fphone(b.phone)) : '') + '</small>' + (a ? '<div class="acts">' + a + '</div>' : '') + '</div>';
+  return '<div class="bk ' + esc(b.status) + '"><div class="top"><strong>' + (showDate ? '<span style="color:var(--gold)">' + WK3[pd(b.date).getDay()] + ' ' + dshort(b.date) + ' · ' + esc(b.time) + '</span><br>' : '') + esc(b.name) + '</strong><span class="st">' + esc(ST[b.status] || b.status) + '</span></div><small>' + esc(b.svcName) + ' · ' + brl(b.price) + (b.pay ? ' · ' + esc(b.pay) : '') + (b.phone ? '<br>' + esc(fphone(b.phone)) : '') + '</small>' + (a ? '<div class="acts">' + a + '</div>' : '') + '</div>';
 }
 function addForm(p, t) {
   return '<div class="form"><label class="mini"><span>Serviço</span><select class="input sm" id="ad-s">' + p.services.map(function (s) { return '<option value="' + esc(s.id) + '"' + (A.add.svc === s.id ? ' selected' : '') + '>' + esc(s.name) + ' · ' + brl(s.price) + '</option>'; }).join('') + '</select></label>' +
@@ -161,7 +161,9 @@ function renderLive() {
     else inner = '<div class="free"><span>Livre</span><button class="mb g" data-a="add" data-t="' + t + '">+ Agendar</button><button class="mb" data-a="block" data-t="' + t + '">Bloquear</button></div>';
     return '<div class="row"><div class="tm">' + t + '</div><div>' + inner + '</div></div>';
   }).join('');
-  el.innerHTML = '<div class="scroll" style="margin-top:14px"><div class="days">' + chips + '</div></div><div class="stats"><div class="stat' + (novos ? ' hot' : '') + '"><b>' + novos + '</b><span>A confirmar</span></div><div class="stat"><b>' + conf.length + '</b><span>Confirmados</span></div><div class="stat"><b>' + brl(total).replace(/\s/g, ' ') + '</b><span>Previsto</span></div></div><div class="dh"><h3>' + esc(dlong(date)) + '</h3></div>' + rows;
+  var pend = A.book.filter(function (b) { return b.status === 'novo'; });
+  var pendHtml = pend.length ? '<div class="box" style="border:1px solid rgba(207,167,95,.5)"><h3>Aguardando aprovação (' + pend.length + ')</h3><p class="help">Pedidos novos das clientes. O horário já está reservado para elas até você decidir.</p><div style="display:grid;gap:8px">' + pend.map(function (b) { return bookCard(b, true); }).join('') + '</div></div>' : '';
+  el.innerHTML = pendHtml + '<div class="scroll" style="margin-top:14px"><div class="days">' + chips + '</div></div><div class="stats"><div class="stat' + (novos ? ' hot' : '') + '"><b>' + novos + '</b><span>A confirmar</span></div><div class="stat"><b>' + conf.length + '</b><span>Confirmados</span></div><div class="stat"><b>' + brl(total).replace(/\s/g, ' ') + '</b><span>Previsto</span></div></div><div class="dh"><h3>' + esc(dlong(date)) + '</h3></div>' + rows;
 }
 function tabServ(p) {
   var list = p.services.map(function (s) {
