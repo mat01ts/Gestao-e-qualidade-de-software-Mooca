@@ -122,6 +122,7 @@ function bar(title, step, back) {
     (step ? '<span class="steps" aria-label="Passo ' + step + ' de 3">' + [1, 2, 3].map(function (i) { return '<i class="' + (i <= step ? 'on' : '') + '"></i>'; }).join('') + '</span>' : '<span></span>') + '</div></header>';
 }
 function demoBanner() { return store.demo ? '<div class="demo">Modo demonstração · dados só neste aparelho</div>' : ''; }
+function lockup() { return '<div class="lockup"><span class="mono" role="img" aria-label="Studio R.A"><b>R</b><i>A</i></span><span class="word">STUDIO R.A</span><span class="script">salão de beleza</span></div>'; }
 function avatar(p, cls) { return '<span class="ava' + (cls ? ' ' + cls : '') + '">' + esc(p.initials) + '</span>'; }
 function vHome() {
   var cards = HOME_ORDER.map(function (id) {
@@ -132,7 +133,7 @@ function vHome() {
       '<span class="pro-m">' + (n ? '<span>a partir de <b>' + brl0(minPrice(p)) + '</b></span>' : '<span>Serviços em breve</span>') + (nf ? '<span class="live"><i></i>' + (nf.date === today() ? 'Hoje' : WK3[pd(nf.date).getDay()] + ' ' + dshort(nf.date)) + ' · ' + nf.time + '</span>' : '') + '</span></span>' +
       '<span class="go">' + IC.next + '</span></button>';
   }).join('');
-  return demoBanner() + '<header class="hero"><div class="wrap"><span class="eyebrow">Studio</span><h1 class="mark">R.A</h1><div class="orn" aria-hidden="true"><span></span><b></b><span></span></div><p class="tag">Salão de Beleza</p><p class="lead">Escolha sua profissional e reserve seu horário em menos de um minuto. Sem cadastro.</p></div></header>' +
+  return demoBanner() + '<header class="hero"><div class="wrap"><h1 class="sr">Studio R.A · Salão de Beleza</h1>' + lockup() + '<p class="lead">Escolha sua profissional e reserve seu horário em menos de um minuto. Sem cadastro.</p></div></header>' +
     '<main class="wrap view"><h2 class="sh">Agendar com</h2>' + (loadErr ? '<div class="note">' + esc(loadErr) + '</div>' : '<div class="stack">' + cards + '</div>') +
     '<ol class="how"><li><b>1</b>Serviço</li><li><b>2</b>Dia e horário</li><li><b>3</b>Seus dados</li></ol></main>' +
     '<footer class="foot wrap"><span>Studio R.A · Robervania Porto &amp; Rosilene Leal</span><a href="#adm">' + IC.lock + 'Área das profissionais</a></footer>';
@@ -323,7 +324,7 @@ var lastKey = '';
 function render() {
   var html, key;
   if (isAdm()) { key = 'adm' + (A.me ? A.tab : 'login'); html = !A.me ? vLogin() : vAdmin(); }
-  else { key = S.view; html = !ready ? '<header class="hero"><div class="wrap"><span class="eyebrow">Studio</span><h1 class="mark">R.A</h1></div></header><main class="wrap"><div class="skel"></div><div class="skel"></div></main>' : S.view === 'services' ? vServices() : S.view === 'time' ? vTime() : S.view === 'form' ? vForm() : S.view === 'done' ? vDone() : vHome(); }
+  else { key = S.view; html = !ready ? '<header class="hero"><div class="wrap">' + lockup() + '</div></header><main class="wrap"><div class="skel"></div><div class="skel"></div></main>' : S.view === 'services' ? vServices() : S.view === 'time' ? vTime() : S.view === 'form' ? vForm() : S.view === 'done' ? vDone() : vHome(); }
   var y = window.scrollY, same = key === lastKey; app.innerHTML = html;
   document.body.classList.toggle('is-adm', isAdm() && !!A.me);
   if (same) { app.querySelectorAll('.view').forEach(function (n) { n.style.animation = 'none'; }); window.scrollTo(0, y); }

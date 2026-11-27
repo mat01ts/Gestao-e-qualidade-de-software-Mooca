@@ -3,7 +3,7 @@
 Agenda on-line do Studio R.A (Robervania Porto e Rosilene Leal). Site estático (HTML/CSS/JS) em `docs/`, banco e login no Supabase. Tudo no plano gratuito.
 
 ```
-docs/            site (hospedado no GitHub Pages)
+docs/            site (hospedado no GitHub Pages), ícones, manifesto e imagem de prévia
 supabase/        schema.sql: tabelas, regras de segurança e dados iniciais
 ```
 
@@ -25,6 +25,13 @@ A anon key é pública por desenho. Quem protege os dados são as regras do banc
 ### 2. Hospedagem (GitHub Pages, grátis)
 No GitHub: **Settings > Pages > Build and deployment > Deploy from a branch**, branch `main`, pasta `/docs`. O endereço fica `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`. O painel é esse endereço terminando em `/#adm`.
 (Depois dá para ligar um domínio próprio nas mesmas configurações.)
+
+
+### 3. Prévia do link no WhatsApp
+Para a imagem do Studio aparecer quando o link for compartilhado, abra `docs/index.html` e troque `content="og.png"` pelo endereço completo, por exemplo `content="https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/og.png"`.
+
+### 4. Instalar como app no celular
+O site já vem com ícone e manifesto. No Android (Chrome): menu ⋮ > **Adicionar à tela inicial**. No iPhone (Safari): **Compartilhar > Adicionar à Tela de Início**. Vale para clientes e para o painel das profissionais.
 
 ## Como funciona
 - **Cliente:** escolhe profissional, serviço, dia e horário; informa nome, telefone e forma de pagamento (sem cadastro). A reserva é gravada no banco na hora, o horário some para as outras clientes (o banco impede reserva dupla) e aparece um botão para avisar a profissional no WhatsApp com a mensagem pronta.
