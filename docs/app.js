@@ -168,7 +168,7 @@ function bookCard(b, showDate) {
 function addForm(p, t) {
   return '<div class="form"><label class="mini"><span>Serviço</span><select class="input sm" id="ad-s">' + p.services.map(function (s) { return '<option value="' + esc(s.id) + '"' + (A.add.svc === s.id ? ' selected' : '') + '>' + esc(s.name) + ' · ' + brl(s.price) + '</option>'; }).join('') + '</select></label>' +
     '<label class="mini"><span>Nome da cliente</span><input class="input sm" id="ad-n" value="' + esc(A.add.name) + '" placeholder="Nome"></label><label class="mini"><span>Telefone (opcional)</span><input class="input sm" id="ad-p" type="tel" inputmode="numeric" value="' + esc(A.add.phone) + '" placeholder="(11) 90000-0000"></label><span class="err">' + esc(A.add.err || '') + '</span>' +
-    '<div class="acts"><button class="mb" data-a="add-x">Cancelar</button><button class="mb f" data-a="add-ok">Salvar agendamento</button></div></div>';
+    '<div class="acts"><button class="mb" data-a="add-x">Cancelar</button><button class="mb" data-a="block" data-t="' + t + '">Bloquear horário</button><button class="mb f" data-a="add-ok">Salvar</button></div></div>';
 }
 function renderLive() {
   var el = $('live'); if (!el) return; var ae = document.activeElement; if (ae && el.contains(ae) && /INPUT|SELECT/.test(ae.tagName)) return;
@@ -187,12 +187,13 @@ function renderLive() {
     if (bs.length) inner = bs.map(bookCard).join('<div style="height:8px"></div>');
     else if (bl) inner = '<div class="free"><span>Bloqueado</span><button class="mb" data-a="unblock" data-id="' + esc(bl.id) + '">Liberar</button></div>';
     else if (A.add && A.add.time === t) inner = addForm(p, t);
-    else inner = '<div class="free"><span>Livre</span><button class="mb g" data-a="add" data-t="' + t + '">+ Agendar</button><button class="mb" data-a="block" data-t="' + t + '">Bloquear</button></div>';
+    else inner = '<div class="free"><span>Livre</span><button class="plus" data-a="add" data-t="' + t + '" aria-label="Agendar ' + t + '">+</button></div>';
     return '<div class="row"><div class="tm">' + t + '</div><div>' + inner + '</div></div>';
   }).join('');
   var pend = A.book.filter(function (b) { return b.status === 'novo'; });
-  var pendHtml = pend.length ? '<div class="box" style="border:1px solid rgba(207,167,95,.5)"><h3>Aguardando aprovação (' + pend.length + ')</h3><p class="help">Pedidos novos das clientes. O horário já está reservado para elas até você decidir.</p><div style="display:grid;gap:8px">' + pend.map(function (b) { return bookCard(b, true); }).join('') + '</div></div>' : '';
-  el.innerHTML = pendHtml + '<div style="margin-top:14px">' + chips + '</div><div class="stats"><div class="stat' + (novos ? ' hot' : '') + '"><b>' + novos + '</b><span>A confirmar</span></div><div class="stat"><b>' + conf.length + '</b><span>Confirmados</span></div><div class="stat"><b>' + brl(total).replace(/\s/g, ' ') + '</b><span>Previsto</span></div></div><div class="dh"><h3>' + esc(dlong(date)) + '</h3></div>' + rows;
+  var pendHtml = pend.length ? '<section class="pend"><p class="t" style="margin-top:18px;color:var(--gold)">Aguardando aprovação · ' + pend.length + '</p>' + pend.map(function (b) { return bookCard(b, true); }).join('') + '</section>' : '';
+  el.innerHTML = pendHtml + '<div style="margin-top:14px">' + chips + '</div><p class="line"><b>' + novos + '</b> a confirmar<i></i><b>' + conf.length + '</b> confirmados<i></i><b>' + brl(total) + '</b> previsto</p>'+
+    '<div class="dh"><h3>' + esc(dlong(date)) + '</h3></div>' + rows;
 }
 function tabServ(p) {
   var list = p.services.map(function (s) {
