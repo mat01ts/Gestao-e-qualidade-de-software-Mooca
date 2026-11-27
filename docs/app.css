@@ -133,3 +133,52 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:20;padding:10px 18px;border-radius:99px;background:var(--gold);color:var(--gold-ink);font-weight:600;font-size:.92rem;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:calc(100vw - 32px);text-align:center}
 .demo{background:var(--gold);color:var(--gold-ink);text-align:center;font-size:.78rem;padding:5px 10px;font-weight:500}
 @media (max-width:360px){.form .two{grid-template-columns:1fr 1fr}}
+
+/* ================= polimento: movimento e acabamento ================= */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(90% 50% at 50% -8%,rgba(207,167,95,.16),transparent 65%)}
+.hero h1{position:relative;display:inline-block;padding:0 .08em;background:linear-gradient(100deg,#e9cd8f 0%,#cfa75f 45%,#a98443 70%,#e3c486 100%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise .7s .05s cubic-bezier(.2,.7,.2,1) both}
+.hero small{animation:rise .6s both}.hero .tag{animation:rise .7s .15s both}.hero p{animation:rise .7s .25s both}
+.hero .orn{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px auto 12px;max-width:200px;animation:rise .7s .1s both}
+.hero .orn span{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(207,167,95,.7))}.hero .orn span:last-child{transform:scaleX(-1)}
+.hero .orn b{width:6px;height:6px;transform:rotate(45deg);background:var(--gold)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.list .card,.sec .svc,.slots .slot,.days .day{animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+.list .card:nth-child(2){animation-delay:.08s}.list .card:nth-child(3){animation-delay:.16s}
+.sec .svc:nth-of-type(2){animation-delay:.05s}.sec .svc:nth-of-type(3){animation-delay:.1s}.sec .svc:nth-of-type(4){animation-delay:.15s}
+.slots .slot:nth-child(2){animation-delay:.03s}.slots .slot:nth-child(3){animation-delay:.06s}.slots .slot:nth-child(4){animation-delay:.09s}.slots .slot:nth-child(5){animation-delay:.12s}.slots .slot:nth-child(6){animation-delay:.15s}.slots .slot:nth-child(7){animation-delay:.18s}
+.card{box-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px -18px rgba(0,0,0,.8)}
+.card:hover{transform:translateY(-2px);border-color:rgba(207,167,95,.5)}
+.card:hover .chev{transform:translateX(3px)}.chev{transition:transform .2s}
+.ini{box-shadow:0 0 0 4px rgba(207,167,95,.08)}
+.svc{transition:padding .2s,background .2s;border-radius:10px}.svc:hover{background:rgba(207,167,95,.06);padding-inline:10px}
+.svc:active{background:rgba(207,167,95,.12)}
+.slot{transition:transform .12s,background .15s,color .15s,box-shadow .2s}
+.slot:not(.busy):not(.on):hover{border-color:rgba(207,167,95,.55)}
+.slot.on{animation:pop .28s cubic-bezier(.3,1.6,.5,1);box-shadow:0 8px 22px -8px rgba(207,167,95,.55)}
+@keyframes pop{0%{transform:scale(.9)}100%{transform:scale(1)}}
+.day{transition:background .18s,transform .12s}.day.on{box-shadow:0 8px 22px -10px rgba(207,167,95,.6)}.day:active{transform:scale(.96)}
+.pay{transition:all .15s}.pay:active{transform:scale(.97)}.pay.on{box-shadow:inset 0 0 0 1px var(--gold)}
+.btn{transition:transform .12s,filter .15s,box-shadow .2s}.btn.gold{box-shadow:0 10px 28px -12px rgba(207,167,95,.7)}.btn:active{transform:scale(.98)}.btn.gold:not(:disabled):hover{filter:brightness(1.06)}
+.btn.gold:not(:disabled){animation:glow 3.2s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 12px 34px -10px rgba(207,167,95,.95)}}
+.input{transition:border-color .15s,box-shadow .2s}.input:focus{box-shadow:0 0 0 3px rgba(207,167,95,.15)}
+.sum{border:1px solid var(--line)}
+
+/* carregando */
+.skel{height:92px;border-radius:var(--r);margin-bottom:10px;background:linear-gradient(100deg,var(--surface) 30%,var(--surface-2) 50%,var(--surface) 70%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* tela de sucesso */
+.seal{position:relative;box-shadow:0 0 0 8px rgba(207,167,95,.12),0 0 0 18px rgba(207,167,95,.05);animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.seal svg path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .5s .3s ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}
+.done .sum{animation:rise .5s .35s both}
+
+/* painel */
+.bk{transition:transform .2s,opacity .25s,border-color .2s}.bk.novo{box-shadow:0 0 0 1px rgba(226,178,90,.25)}
+.bk.novo .st{animation:blink 2s ease-in-out infinite}@keyframes blink{50%{opacity:.55}}
+.mb{transition:transform .1s,background .15s,border-color .15s}.mb:active{transform:scale(.95)}.mb:not(.f):hover{border-color:rgba(207,167,95,.5)}
+.stat{transition:transform .15s}.stat:hover{transform:translateY(-2px)}.stat.hot{box-shadow:inset 0 0 0 1px rgba(207,167,95,.45)}
+.tabs button{transition:color .15s}.tabs button.on{text-shadow:0 0 18px rgba(207,167,95,.4)}
+.toast{animation:drop .3s cubic-bezier(.3,1.4,.5,1)}@keyframes drop{from{opacity:0;transform:translate(-50%,-14px)}}
+.pill.on i{animation:ping 2s infinite}@keyframes ping{70%{box-shadow:0 0 0 6px rgba(134,199,156,0)}0%{box-shadow:0 0 0 0 rgba(134,199,156,.6)}}
+.view{animation:in .3s cubic-bezier(.2,.7,.2,1) both}
+.back{transition:transform .15s}.back:active{transform:translateX(-3px)}

@@ -30,6 +30,7 @@ function first(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
 function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
 function today() { return ymd(new Date()); }
 var toastT; function toast(t) { var o = document.querySelector('.toast'); if (o) o.remove(); var d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); clearTimeout(toastT); toastT = setTimeout(function () { d.remove(); }, 2800); }
+function tap() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
 /* ---------- dados ---------- */
@@ -66,7 +67,7 @@ function vHome() {
     return '<button class="card" data-a="pro" data-id="' + esc(p.id) + '"><span class="ini">' + esc(p.initials) + '</span><span><span class="meta">Agenda</span><strong>' + esc(p.name) + '</strong><span class="meta">' + (n ? n + (n > 1 ? ' serviços' : ' serviço') + ' · a partir de ' + brl(minPrice(p)) : 'Serviços em breve') + '</span>' +
       (nf ? '<span class="next"><i></i>Próximo livre: ' + WK3[pd(nf.date).getDay()] + ' ' + dshort(nf.date) + ' · ' + nf.time + '</span>' : '') + '</span><span class="chev">›</span></button>';
   }).join('');
-  return demoBanner() + '<header class="hero wrap"><small>Studio</small><h1>R.A</h1><div class="tag">Sábado de Beleza</div><p>Escolha sua profissional e reserve em menos de um minuto. Sem cadastro.</p></header>' +
+  return demoBanner() + '<header class="hero wrap"><small>Studio</small><h1>R.A</h1><div class="orn" aria-hidden="true"><span></span><b></b><span></span></div><div class="tag">Sábado de Beleza</div><p>Escolha sua profissional e reserve em menos de um minuto. Sem cadastro.</p></header>' +
     '<main class="wrap view"><p class="label">Agendar com</p>' + (loadErr ? '<div class="note">' + esc(loadErr) + '</div>' : '<div class="list">' + cards + '</div>') + '</main>' +
     '<footer class="foot wrap">Studio R.A · Robervania Porto & Rosilene Leal<br><a href="#adm">Área das profissionais</a></footer>';
 }
@@ -105,11 +106,16 @@ function vForm() {
     '<p class="hint">Sem cadastro. Seus dados vão só para a reserva e a mensagem de confirmação.</p><div class="spacer"></div></main><div class="cta"><div><button class="btn gold" data-a="confirm"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'Reservando…' : 'Confirmar agendamento') + '</button></div></div>';
 }
 function msg(p, s) { return 'Olá, ' + first(p.name) + '! Quero confirmar meu agendamento no Studio R.A.\n\n*Serviço:* ' + s.name + ' (' + brl(s.price) + ')\n*Data:* ' + dlong(S.date) + ' às ' + S.time + '\n*Nome:* ' + S.name.trim() + '\n*Telefone:* ' + fphone(S.phone) + '\n*Pagamento:* ' + S.pay; }
+function ics(p, s) {
+  var d = S.date.replace(/-/g, ''), t = S.time.replace(':', '') + '00', m = tmin(S.time) + (s.dur || 60), e = hhmm(m).replace(':', '') + '00';
+  var txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Studio R.A//PT', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@studio-ra', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART:' + d + 'T' + t, 'DTEND:' + d + 'T' + e, 'SUMMARY:' + s.name + ' - Studio R.A (' + first(p.name) + ')', 'DESCRIPTION:Aguardando aprovação de ' + first(p.name) + '.', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(txt);
+}
 function vDone() {
   var p = byId(CFG.pros, S.pro), s = p && byId(p.services, S.svc); if (!p || !s) { S.view = 'home'; return vHome(); }
   var url = 'https://wa.me/' + wanum(p.whats) + '?text=' + encodeURIComponent(msg(p, s));
   return '<main class="wrap done view"><div class="seal">' + OK + '</div><h2>Pedido enviado, ' + esc(first(S.name)) + '!</h2><p>Seu horário já aparece na agenda de ' + esc(first(p.name)) + ' e <b>aguarda a aprovação dela</b>. A confirmação chega pelo WhatsApp.</p>' + sumHtml(p, s, true) +
-    '<div style="margin-top:10px"><button class="link" data-a="copy">' + (S.copied ? 'Mensagem copiada' : 'Copiar mensagem') + '</button><br><button class="link" data-a="again">Fazer outro agendamento</button></div><div class="spacer" style="height:120px"></div></main>' +
+    '<div style="margin-top:10px"><a class="link" style="display:inline-block" href="' + esc(ics(p, s)) + '" download="agendamento-studio-ra.ics">Salvar no calendário</a><br><button class="link" data-a="copy">' + (S.copied ? 'Mensagem copiada' : 'Copiar mensagem') + '</button><br><button class="link" data-a="again">Fazer outro agendamento</button></div><div class="spacer" style="height:120px"></div></main>' +
     '<div class="cta"><div><a class="btn wa" href="' + esc(url) + '" target="_blank" rel="noopener">' + WA + 'Avisar ' + esc(first(p.name)) + ' no WhatsApp</a></div></div>';
 }
 
@@ -196,7 +202,7 @@ var lastKey = '';
 function render() {
   var html, key;
   if (isAdm()) { key = 'adm' + (A.me ? A.tab : 'login'); html = !A.me ? vLogin() : vAdmin(); }
-  else { key = S.view; html = !ready ? '<main class="wrap hero"><small>Studio</small><h1>R.A</h1></main>' : S.view === 'services' ? vServices() : S.view === 'time' ? vTime() : S.view === 'form' ? vForm() : S.view === 'done' ? vDone() : vHome(); }
+  else { key = S.view; html = !ready ? '<header class="hero wrap"><small>Studio</small><h1>R.A</h1></header><main class="wrap"><div class="skel"></div><div class="skel"></div></main>' : S.view === 'services' ? vServices() : S.view === 'time' ? vTime() : S.view === 'form' ? vForm() : S.view === 'done' ? vDone() : vHome(); }
   var y = window.scrollY, same = key === lastKey; app.innerHTML = html;
   if (same) { document.querySelectorAll('.view').forEach(function (n) { n.style.animation = 'none'; }); window.scrollTo(0, y); }
   else { window.scrollTo(0, 0); lastKey = key; }
@@ -224,13 +230,13 @@ function readForm() { var n = $('f-name'), p = $('f-phone'); if (n) S.name = n.v
 var ACT = {
   home: function () { stopLive(); if (isAdm()) { history.replaceState(null, '', location.pathname + location.search); } S.view = 'home'; loadTaken().then(render); render(); },
   pro: function (el) { S.view = 'services'; render(); var s = $('sec-' + el.dataset.id); if (s && el.dataset.id !== 'rosilene') s.scrollIntoView(); },
-  svc: function (el) { S.pro = el.dataset.p; S.svc = el.dataset.s; S.time = null; S.date = null; go('time'); loadTaken().then(function () { if (S.view === 'time') render(); }); },
+  svc: function (el) { tap(); S.pro = el.dataset.p; S.svc = el.dataset.s; S.time = null; S.date = null; go('time'); loadTaken().then(function () { if (S.view === 'time') render(); }); },
   services: function () { go('services'); },
   day: function (el) { S.date = el.dataset.d; S.time = null; render(); },
-  time: function (el) { S.time = el.dataset.t; render(); },
+  time: function (el) { tap(); S.time = el.dataset.t; render(); },
   form: function () { if (S.time) { S.err = {}; go('form'); } },
   time_back: function () { go('time'); },
-  pay: function (el) { readForm(); S.pay = el.dataset.v; S.err.pay = ''; render(); },
+  pay: function (el) { tap(); readForm(); S.pay = el.dataset.v; S.err.pay = ''; render(); },
   confirm: function () {
     if (S.busy) return; readForm(); var e = {};
     if (S.name.trim().length < 2) e.name = 'Digite seu nome.';
