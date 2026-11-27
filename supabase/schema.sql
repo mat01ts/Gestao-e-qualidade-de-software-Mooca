@@ -14,7 +14,7 @@ create table if not exists professionals (
   initials    text not null,
   role        text not null default '',
   whats       text not null,                       -- só dígitos, com 55
-  days        int[] not null default '{6}',        -- 0=dom ... 6=sáb
+  days        int[] not null default '{1,2,3,4,5,6}',        -- 0=dom ... 6=sáb
   start_time  text not null default '08:00',
   end_time    text not null default '18:00',
   step_min    int  not null default 60 check (step_min between 15 and 240),
@@ -167,8 +167,8 @@ exception when others then null; end $$;
 
 -- ---------- dados iniciais ----------
 insert into professionals (id, name, initials, role, whats, days, sort) values
-  ('robervania', 'Robervania Porto', 'RP', 'Unhas e sobrancelhas', '5511984831964', '{6}', 1),
-  ('rosilene',   'Rosilene Leal',    'RL', 'Cabelo e tratamentos', '5511986970978', '{6}', 2)
+  ('robervania', 'Robervania Porto', 'RP', 'Unhas e sobrancelhas', '5511984831964', '{1,2,3,4,5,6}', 1),
+  ('rosilene',   'Rosilene Leal',    'RL', 'Cabelo e tratamentos', '5511986970978', '{1,2,3,4,5,6}', 2)
 on conflict (id) do nothing;
 
 insert into payment_methods (name, sort) values

@@ -48,10 +48,31 @@ function nextFree(p) { var d = upcoming(p, 1, true)[0]; return d ? { date: d, ti
 function loadTaken() { return store.taken().then(function (l) { var m = {}; l.forEach(function (x) { m[tkey(x.proId, x.date, x.time)] = 1; }); TAKEN = m; }); }
 function loadAll() { return Promise.all([store.config().then(function (c) { CFG = c; }), loadTaken()]).then(function () { ready = true; loadErr = ''; }, function (e) { loadErr = 'Não consegui carregar a agenda. Verifique a internet e tente de novo.'; ready = true; }); }
 
+/* ---------- calendário do mês ---------- */
+function mkey(d) { return d.slice(0, 7); }
+function monthShift(k, n) { var p = k.split('-').map(Number), d = new Date(p[0], p[1] - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+function calHtml(p, sel, month, kind, act) {
+  var td = today(), lim = new Date(); lim.setDate(lim.getDate() + 120); var limS = ymd(lim);
+  var y = +month.slice(0, 4), m = +month.slice(5) - 1, first = new Date(y, m, 1).getDay(), total = new Date(y, m + 1, 0).getDate();
+  var cur = td.slice(0, 7), canPrev = month > cur, canNext = month < monthShift(cur, 4);
+  var cells = '';
+  for (var i = 0; i < first; i++) cells += '<span></span>';
+  for (var d = 1; d <= total; d++) {
+    var ds = y + '-' + pad(m + 1) + '-' + pad(d), dow = new Date(y, m, d).getDay();
+    var open = (p.days || []).indexOf(dow) >= 0 && ds >= td && ds <= limS, closed = (p.closed || []).indexOf(ds) >= 0, cls = 'cd', ok, extra = '';
+    if (kind === 'client') ok = open && !closed && freeSlots(p, ds).length > 0; else ok = open;
+    if (ds === sel) cls += ' on'; if (ds === td) cls += ' today'; if (!ok) cls += ' dis'; if (kind !== 'client' && open && closed) cls += ' shut';
+    if (kind === 'agenda' && ok) { var n = A.book.filter(function (b) { return b.date === ds && b.status === 'novo'; }).length, c = A.book.filter(function (b) { return b.date === ds && (b.status === 'confirmado' || b.status === 'concluido'); }).length; extra = n ? '<i class="bd">' + n + '</i>' : c ? '<i class="dt"></i>' : ''; }
+    else if (kind === 'client' && ok) extra = '<i class="dt"></i>';
+    cells += '<button class="' + cls + '"' + (ok ? ' data-a="' + act + '" data-d="' + ds + '"' : ' disabled') + ' aria-label="' + dlong(ds) + '">' + d + extra + '</button>';
+  }
+  return '<div class="cal"><div class="cal-h"><button data-a="mnav" data-k="' + kind + '" data-n="-1"' + (canPrev ? '' : ' disabled') + ' aria-label="Mês anterior">‹</button><b>' + MONL[m] + ' ' + y + '</b><button data-a="mnav" data-k="' + kind + '" data-n="1"' + (canNext ? '' : ' disabled') + ' aria-label="Próximo mês">›</button></div><div class="cal-w">' + WK1.map(function (l, i) { return '<span title="' + WK3[i] + '">' + l + '</span>'; }).join('') + '</div><div class="cal-g">' + cells + '</div></div>';
+}
+
 /* ---------- estado ---------- */
-var S = { view: 'home', pro: null, svc: null, date: null, time: null, name: '', phone: '', pay: '', err: {}, copied: false, lost: '' };
+var S = { view: 'home', pro: null, svc: null, date: null, month: null, time: null, name: '', phone: '', pay: '', err: {}, copied: false, lost: '' };
 try { var sc = JSON.parse(ls('ra-cliente') || '{}'); S.name = sc.name || ''; S.phone = sc.phone || ''; } catch (e) {}
-var A = { me: null, tab: 'agenda', date: null, book: [], add: null, unsub: null, confirm: null, formSvc: null, busy: false };
+var A = { me: null, tab: 'agenda', date: null, month: null, book: [], add: null, unsub: null, confirm: null, formSvc: null, busy: false };
 function isAdm() { return location.hash === '#adm'; }
 var app = $('app');
 
@@ -67,7 +88,7 @@ function vHome() {
     return '<button class="card" data-a="pro" data-id="' + esc(p.id) + '"><span class="ini">' + esc(p.initials) + '</span><span><span class="meta">Agenda</span><strong>' + esc(p.name) + '</strong><span class="meta">' + (n ? n + (n > 1 ? ' serviços' : ' serviço') + ' · a partir de ' + brl(minPrice(p)) : 'Serviços em breve') + '</span>' +
       (nf ? '<span class="next"><i></i>Próximo livre: ' + WK3[pd(nf.date).getDay()] + ' ' + dshort(nf.date) + ' · ' + nf.time + '</span>' : '') + '</span><span class="chev">›</span></button>';
   }).join('');
-  return demoBanner() + '<header class="hero wrap"><small>Studio</small><h1>R.A</h1><div class="orn" aria-hidden="true"><span></span><b></b><span></span></div><div class="tag">Sábado de Beleza</div><p>Escolha sua profissional e reserve em menos de um minuto. Sem cadastro.</p></header>' +
+  return demoBanner() + '<header class="hero wrap"><small>Studio</small><h1>R.A</h1><div class="orn" aria-hidden="true"><span></span><b></b><span></span></div><div class="tag">Salão de Beleza</div><p>Escolha sua profissional e reserve em menos de um minuto. Sem cadastro.</p></header>' +
     '<main class="wrap view"><p class="label">Agendar com</p>' + (loadErr ? '<div class="note">' + esc(loadErr) + '</div>' : '<div class="list">' + cards + '</div>') + '</main>' +
     '<footer class="foot wrap">Studio R.A · Robervania Porto & Rosilene Leal<br><a href="#adm">Área das profissionais</a></footer>';
 }
@@ -83,15 +104,16 @@ function sumHtml(p, s, when) {
 }
 function vTime() {
   var p = byId(CFG.pros, S.pro), s = p && byId(p.services, S.svc); if (!p || !s) { S.view = 'services'; return vServices(); }
-  var days = upcoming(p, 10, true);
+  var days = upcoming(p, 200, true);
   if (!S.date || days.indexOf(S.date) < 0) { S.date = days[0] || null; S.time = null; }
+  if (S.date && (!S.month || S.pickedMonthFor !== S.date)) { if (!S.month) S.month = mkey(S.date); }
   if (S.time && S.date && freeSlots(p, S.date).indexOf(S.time) < 0) { S.time = null; S.lost = 'Esse horário acabou de ser ocupado. Escolha outro.'; }
   var body;
   if (!days.length) body = '<div class="empty" style="margin-top:20px">Sem horários livres agora. Fale direto no WhatsApp: <b>' + esc(fwhats(p.whats)) + '</b></div>';
   else {
-    var free = freeSlots(p, S.date);
-    body = (S.lost ? '<div class="note">' + esc(S.lost) + '</div>' : '') + '<p class="t">Dia</p><div class="scroll"><div class="days">' + days.map(function (d) { var x = pd(d); return '<button class="day' + (d === S.date ? ' on' : '') + '" data-a="day" data-d="' + d + '"><small>' + WK3[x.getDay()] + '</small><b>' + x.getDate() + '</b><em>' + MON[x.getMonth()] + '</em></button>'; }).join('') + '</div></div>' +
-      '<p class="t">Horário</p><div class="slots">' + allSlots(p).map(function (t) { return free.indexOf(t) >= 0 ? '<button class="slot' + (t === S.time ? ' on' : '') + '" data-a="time" data-t="' + t + '">' + t + '</button>' : '<span class="slot busy">' + t + '</span>'; }).join('') + '</div><p class="hint">' + free.length + (free.length === 1 ? ' horário livre' : ' horários livres') + ' · duração ' + dur(s.dur) + '. Atualiza sozinho.</p>';
+    var free = freeSlots(p, S.date), inMonth = days.some(function (d) { return mkey(d) === S.month; });
+    body = (S.lost ? '<div class="note">' + esc(S.lost) + '</div>' : '') + '<p class="t">Dia</p>' + calHtml(p, S.date, S.month, 'client', 'day') + (inMonth ? '' : '<p class="hint">Sem horários neste mês. Veja o próximo.</p>') +
+      '<p class="t">Horários · ' + esc(dlong(S.date)) + '</p><div class="slots">' + allSlots(p).filter(function (t) { var n = new Date(); return !(S.date === today() && tmin(t) <= n.getHours() * 60 + n.getMinutes() + 30); }).map(function (t) { return free.indexOf(t) >= 0 ? '<button class="slot' + (t === S.time ? ' on' : '') + '" data-a="time" data-t="' + t + '">' + t + '</button>' : '<span class="slot busy">' + t + '</span>'; }).join('') + '</div><p class="hint">' + free.length + (free.length === 1 ? ' horário livre' : ' horários livres') + ' · duração ' + dur(s.dur) + '. Atualiza sozinho.</p>';
     S.lost = '';
   }
   return bar('Dia e horário', 2, 'services') + '<main class="wrap view">' + sumHtml(p, s, false) + body + '<div class="spacer"></div></main><div class="cta"><div><button class="btn gold" data-a="form"' + (S.time ? '' : ' disabled') + '>' + (S.time ? 'Continuar · ' + dshort(S.date) + ' às ' + S.time : 'Escolha um horário') + '</button></div></div>';
@@ -154,7 +176,8 @@ function renderLive() {
   if (!ds.length) { el.innerHTML = '<div class="empty" style="margin-top:16px">Nenhum dia de atendimento marcado. Abra a aba Horários.</div>'; return; }
   if (!A.date || ds.indexOf(A.date) < 0) A.date = ds[0];
   var date = A.date, closed = (p.closed || []).indexOf(date) >= 0;
-  var chips = ds.map(function (d) { var x = pd(d), n = A.book.filter(function (b) { return b.date === d && b.status === 'novo'; }).length; return '<button class="day' + (d === date ? ' on' : '') + ((p.closed || []).indexOf(d) >= 0 ? ' off' : '') + '" data-a="adate" data-d="' + d + '"><small>' + WK3[x.getDay()] + '</small><b>' + x.getDate() + '</b>' + (n ? '<span class="badge">' + n + '</span>' : '<em>' + MON[x.getMonth()] + '</em>') + '</button>'; }).join('');
+  if (!A.month) A.month = mkey(date);
+  var chips = calHtml(p, date, A.month, 'agenda', 'adate');
   var day = A.book.filter(function (b) { return b.date === date && b.status !== 'cancelado'; });
   var novos = day.filter(function (b) { return b.status === 'novo'; }).length, conf = day.filter(function (b) { return b.status === 'confirmado' || b.status === 'concluido'; });
   var total = conf.reduce(function (a, b) { return a + b.price; }, 0), rows;
@@ -169,7 +192,7 @@ function renderLive() {
   }).join('');
   var pend = A.book.filter(function (b) { return b.status === 'novo'; });
   var pendHtml = pend.length ? '<div class="box" style="border:1px solid rgba(207,167,95,.5)"><h3>Aguardando aprovação (' + pend.length + ')</h3><p class="help">Pedidos novos das clientes. O horário já está reservado para elas até você decidir.</p><div style="display:grid;gap:8px">' + pend.map(function (b) { return bookCard(b, true); }).join('') + '</div></div>' : '';
-  el.innerHTML = pendHtml + '<div class="scroll" style="margin-top:14px"><div class="days">' + chips + '</div></div><div class="stats"><div class="stat' + (novos ? ' hot' : '') + '"><b>' + novos + '</b><span>A confirmar</span></div><div class="stat"><b>' + conf.length + '</b><span>Confirmados</span></div><div class="stat"><b>' + brl(total).replace(/\s/g, ' ') + '</b><span>Previsto</span></div></div><div class="dh"><h3>' + esc(dlong(date)) + '</h3></div>' + rows;
+  el.innerHTML = pendHtml + '<div style="margin-top:14px">' + chips + '</div><div class="stats"><div class="stat' + (novos ? ' hot' : '') + '"><b>' + novos + '</b><span>A confirmar</span></div><div class="stat"><b>' + conf.length + '</b><span>Confirmados</span></div><div class="stat"><b>' + brl(total).replace(/\s/g, ' ') + '</b><span>Previsto</span></div></div><div class="dh"><h3>' + esc(dlong(date)) + '</h3></div>' + rows;
 }
 function tabServ(p) {
   var list = p.services.map(function (s) {
@@ -186,7 +209,8 @@ function svcForm(f) {
 function tabHor(p) {
   var steps = [30, 45, 60, 90, 120].map(function (m) { return '<option value="' + m + '"' + (+p.step === m ? ' selected' : '') + '>' + dur(m) + '</option>'; }).join('');
   var ds = upcoming(p, 12, false); if (!A.date || ds.indexOf(A.date) < 0) A.date = ds[0] || null;
-  var closedSec = ds.length ? '<div class="scroll"><div class="days">' + ds.map(function (d) { var x = pd(d), c = (p.closed || []).indexOf(d) >= 0; return '<button class="day' + (d === A.date ? ' on' : '') + (c ? ' off' : '') + '" data-a="adate2" data-d="' + d + '"><small>' + WK3[x.getDay()] + '</small><b>' + x.getDate() + '</b><em>' + (c ? 'fechado' : MON[x.getMonth()]) + '</em></button>'; }).join('') + '</div></div><button class="sw' + ((p.closed || []).indexOf(A.date) >= 0 ? ' on' : '') + '" data-a="close"><span>Fechar ' + esc(dlong(A.date)) + '</span><i></i></button>' : '<div class="empty">Marque um dia de atendimento acima.</div>';
+  if (A.date && !A.month) A.month = mkey(A.date);
+  var closedSec = ds.length ? calHtml(p, A.date, A.month || mkey(A.date), 'folga', 'adate2') + '<button class="sw' + ((p.closed || []).indexOf(A.date) >= 0 ? ' on' : '') + '" data-a="close"><span>Fechar ' + esc(dlong(A.date)) + '</span><i></i></button>' : '<div class="empty">Marque um dia de atendimento acima.</div>';
   return '<section class="box"><h3>Dias de atendimento</h3><p class="help">Dias da semana em que você atende.</p><div class="wk">' + WK1.map(function (l, d) { return '<button class="' + ((p.days || []).indexOf(d) >= 0 ? 'on' : '') + '" data-a="wday" data-d="' + d + '" aria-label="' + WEEK[d] + '">' + l + '</button>'; }).join('') + '</div>' +
     '<div class="r3"><label class="mini"><span>Começa</span><input class="input sm" type="time" id="h-s" value="' + esc(p.start) + '"></label><label class="mini"><span>Termina</span><input class="input sm" type="time" id="h-e" value="' + esc(p.end) + '"></label><label class="mini"><span>A cada</span><select class="input sm" id="h-st">' + steps + '</select></label></div></section>' +
     '<section class="box"><h3>Folga ou feriado</h3><p class="help">Feche um dia sem mudar a semana.</p>' + closedSec + '</section>';
@@ -230,9 +254,10 @@ function readForm() { var n = $('f-name'), p = $('f-phone'); if (n) S.name = n.v
 var ACT = {
   home: function () { stopLive(); if (isAdm()) { history.replaceState(null, '', location.pathname + location.search); } S.view = 'home'; loadTaken().then(render); render(); },
   pro: function (el) { S.view = 'services'; render(); var s = $('sec-' + el.dataset.id); if (s && el.dataset.id !== 'rosilene') s.scrollIntoView(); },
-  svc: function (el) { tap(); S.pro = el.dataset.p; S.svc = el.dataset.s; S.time = null; S.date = null; go('time'); loadTaken().then(function () { if (S.view === 'time') render(); }); },
+  svc: function (el) { tap(); S.pro = el.dataset.p; S.svc = el.dataset.s; S.time = null; S.date = null; S.month = null; go('time'); loadTaken().then(function () { if (S.view === 'time') render(); }); },
   services: function () { go('services'); },
-  day: function (el) { S.date = el.dataset.d; S.time = null; render(); },
+  day: function (el) { tap(); S.date = el.dataset.d; S.month = mkey(S.date); S.time = null; render(); },
+  mnav: function (el) { var n = +el.dataset.n; if (el.dataset.k === 'client') S.month = monthShift(S.month || mkey(S.date || today()), n); else A.month = monthShift(A.month || mkey(A.date || today()), n); if (isAdm()) { if (A.tab === 'agenda') renderLive(); else render(); } else render(); },
   time: function (el) { tap(); S.time = el.dataset.t; render(); },
   form: function () { if (S.time) { S.err = {}; go('form'); } },
   time_back: function () { go('time'); },
@@ -251,7 +276,7 @@ var ACT = {
     });
   },
   copy: function () { var p = byId(CFG.pros, S.pro), s = p && byId(p.services, S.svc); if (!s) return; var t = msg(p, s), ok = function () { S.copied = true; render(); }; try { navigator.clipboard.writeText(t).then(ok, ok); } catch (e) { ok(); } },
-  again: function () { S.pro = S.svc = S.date = S.time = null; S.pay = ''; go('home'); },
+  again: function () { S.pro = S.svc = S.date = S.time = S.month = null; S.pay = ''; go('home'); },
   login: function () {
     if (A.busy) return; var m = $('l-mail').value.trim(), pw = $('l-pw').value; if (!m || !pw) { $('l-err').textContent = 'Digite e-mail e senha.'; return; }
     A.busy = true; ls('ra-mail', m);
@@ -259,8 +284,8 @@ var ACT = {
   },
   logout: function () { stopLive(); store.logout().then(function () { A.me = null; A.book = []; render(); }); },
   tab: function (el) { if (A.tab === el.dataset.t) return; A.tab = el.dataset.t; A.add = null; A.formSvc = null; A.confirm = null; render(); },
-  adate: function (el) { A.date = el.dataset.d; A.add = null; renderLive(); },
-  adate2: function (el) { A.date = el.dataset.d; render(); },
+  adate: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); A.add = null; renderLive(); },
+  adate2: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); render(); },
   st: function (el) { el.disabled = true; store.setStatus(el.dataset.id, el.dataset.v).then(refreshBook, fail); },
   add: function (el) { var p = myPro(); A.add = { time: el.dataset.t, svc: p.services[0] && p.services[0].id, name: '', phone: '', err: '' }; renderLive(); var f = $('ad-n'); if (f) f.focus(); },
   'add-x': function () { A.add = null; renderLive(); },

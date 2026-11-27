@@ -97,13 +97,13 @@
 
   /* ================= Demonstração (localStorage) ================= */
   function makeDemo() {
-    var KEY = 'ra-demo-v1', listeners = [];
+    var KEY = 'ra-demo-v2', listeners = [];
     function seed() {
       return { payments: ['Pix', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito'], bookings: [],
         pros: [
-          { id: 'robervania', name: 'Robervania Porto', initials: 'RP', role: 'Unhas e sobrancelhas', whats: '5511984831964', days: [6], start: '08:00', end: '18:00', step: 60, closed: [],
+          { id: 'robervania', name: 'Robervania Porto', initials: 'RP', role: 'Unhas e sobrancelhas', whats: '5511984831964', days: [1, 2, 3, 4, 5, 6], start: '08:00', end: '18:00', step: 60, closed: [],
             services: [{ id: 's4', name: 'Manicure', price: 35, dur: 45 }, { id: 's5', name: 'Pé e mão', price: 65, dur: 90 }, { id: 's6', name: 'Design de sobrancelha', price: 40, dur: 30 }] },
-          { id: 'rosilene', name: 'Rosilene Leal', initials: 'RL', role: 'Cabelo e tratamentos', whats: '5511986970978', days: [6], start: '08:00', end: '18:00', step: 60, closed: [],
+          { id: 'rosilene', name: 'Rosilene Leal', initials: 'RL', role: 'Cabelo e tratamentos', whats: '5511986970978', days: [1, 2, 3, 4, 5, 6], start: '08:00', end: '18:00', step: 60, closed: [],
             services: [{ id: 's1', name: 'Escova modelada', price: 60, dur: 60 }, { id: 's2', name: 'Hidratação profunda', price: 80, dur: 60 }, { id: 's3', name: 'Corte feminino', price: 90, dur: 60 }] }
         ] };
     }
