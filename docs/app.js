@@ -72,8 +72,8 @@ function calHtml(p, sel, month, kind, act) {
 /* ---------- estado ---------- */
 var S = { view: 'home', pro: null, svc: null, date: null, month: null, time: null, name: '', phone: '', pay: '', err: {}, copied: false, lost: '' };
 try { var sc = JSON.parse(ls('ra-cliente') || '{}'); S.name = sc.name || ''; S.phone = sc.phone || ''; } catch (e) {}
-var UI = { cal: false, pend: true, free: false };
-try { Object.assign(UI, JSON.parse(ls('ra-ui') || '{}')); } catch (e) {}
+var UI = { cal: true, pend: true };
+try { Object.assign(UI, JSON.parse(ls('ra-ui2') || '{}')); } catch (e) {}
 var A = { me: null, tab: 'agenda', date: null, month: null, book: [], add: null, unsub: null, confirm: null, formSvc: null, busy: false };
 function isAdm() { return location.hash === '#adm'; }
 var app = $('app');
@@ -183,22 +183,22 @@ function renderLive() {
   var chips = calHtml(p, date, A.month, 'agenda', 'adate');
   var day = A.book.filter(function (b) { return b.date === date && b.status !== 'cancelado'; });
   var novos = day.filter(function (b) { return b.status === 'novo'; }).length, conf = day.filter(function (b) { return b.status === 'confirmado' || b.status === 'concluido'; });
-  var total = conf.reduce(function (a, b) { return a + b.price; }, 0), rows;
-  if (closed) rows = '<div class="empty" style="margin-top:12px">Dia fechado. Reabra em Horários.</div>';
-  else rows = allSlots(p).map(function (t) {
-    if (!UI.free && !day.some(function (b) { return b.time === t; }) && !(A.add && A.add.time === t)) return '';
-    var bs = day.filter(function (b) { return b.time === t && b.status !== 'bloqueado'; }), bl = day.filter(function (b) { return b.time === t && b.status === 'bloqueado'; })[0], inner;
-    if (bs.length) inner = bs.map(bookCard).join('<div style="height:8px"></div>');
-    else if (bl) inner = '<div class="free"><span>Bloqueado</span><button class="mb" data-a="unblock" data-id="' + esc(bl.id) + '">Liberar</button></div>';
-    else if (A.add && A.add.time === t) inner = addForm(p, t);
-    else inner = '<div class="free"><span>Livre</span><button class="plus" data-a="add" data-t="' + t + '" aria-label="Agendar ' + t + '">+</button></div>';
-    return '<div class="row"><div class="tm">' + t + '</div><div>' + inner + '</div></div>';
-  }).join('');
-  if (!closed) { var nfree = allSlots(p).filter(function (t) { return !day.some(function (b) { return b.time === t; }); }).length; rows = (rows || '<p class="hint" style="margin:10px 0">Nenhum atendimento neste dia.</p>') + (nfree ? fold('free', UI.free ? 'Ocultar horários livres' : 'Mostrar horários livres', UI.free, UI.free ? '' : nfree) : ''); }
+  var total = conf.reduce(function (a, b) { return a + b.price; }, 0);
+  var now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
+  var freeT = closed ? [] : allSlots(p).filter(function (t) { return !day.some(function (b) { return b.time === t; }) && !(date === today() && tmin(t) <= nowM); });
+  var att = day.slice().sort(function (a, b) { return a.time.localeCompare(b.time); });
   var pend = A.book.filter(function (b) { return b.status === 'novo'; });
   var pendHtml = pend.length ? '<section class="pend" style="margin-top:14px">' + fold('pend', 'Aguardando aprovação', UI.pend, pend.length) + (UI.pend ? pend.map(function (b) { return bookCard(b, true); }).join('') : '') + '</section>' : '';
-  el.innerHTML = pendHtml + '<div style="margin-top:10px">' + fold('cal', esc(dlong(date)), UI.cal, '') + (UI.cal ? chips : '') + '</div><p class="line"><b>' + novos + '</b> a confirmar<i></i><b>' + conf.length + '</b> confirmados<i></i><b>' + brl(total) + '</b> previsto</p>'+
-    rows;
+  var free = closed ? '<div class="empty">Dia fechado. Reabra em Horários.</div>'
+    : freeT.length ? '<div class="slots">' + freeT.map(function (t) { return '<button class="slot' + (A.add && A.add.time === t ? ' on' : '') + '" data-a="add" data-t="' + t + '">' + t + '</button>'; }).join('') + '</div>' + (A.add ? addForm(p, A.add.time) : '<p class="hint">Toque num horário para agendar ou bloquear.</p>')
+    : '<p class="hint" style="margin:0">Sem horários disponíveis neste dia.</p>';
+  var list = att.length ? att.map(function (b) {
+    if (b.status === 'bloqueado') return '<div class="att"><div class="tm">' + esc(b.time) + '</div><div class="free"><span>Bloqueado</span><button class="mb" data-a="unblock" data-id="' + esc(b.id) + '">Liberar</button></div></div>';
+    return '<div class="att"><div class="tm">' + esc(b.time) + '</div>' + bookCard(b) + '</div>';
+  }).join('') : '<p class="hint" style="margin:0">Nenhum atendimento neste dia.</p>';
+  el.innerHTML = pendHtml + '<div style="margin-top:10px">' + fold('cal', 'Calendário', UI.cal, '') + (UI.cal ? chips : '') + '</div>' +
+    '<section class="dayp" id="dayp"><div class="dayh"><h3>' + esc(dlong(date)) + '</h3><p class="line"><b>' + novos + '</b> a confirmar<i></i><b>' + conf.length + '</b> confirmados<i></i><b>' + brl(total) + '</b></p></div>' +
+    '<p class="t">Horários disponíveis · ' + freeT.length + '</p>' + free + '<p class="t">Atendimentos · ' + att.length + '</p>' + list + '</section>';
 }
 function tabServ(p) {
   var list = p.services.map(function (s) {
@@ -290,8 +290,8 @@ var ACT = {
   },
   logout: function () { stopLive(); store.logout().then(function () { A.me = null; A.book = []; render(); }); },
   tab: function (el) { if (A.tab === el.dataset.t) return; A.tab = el.dataset.t; A.add = null; A.formSvc = null; A.confirm = null; render(); },
-  adate: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); A.add = null; UI.cal = false; ls('ra-ui', JSON.stringify(UI)); renderLive(); },
-  fold: function (el) { var k = el.dataset.k; UI[k] = !UI[k]; ls('ra-ui', JSON.stringify(UI)); renderLive(); },
+  adate: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); A.add = null; renderLive(); var dp = $('dayp'); if (dp) dp.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  fold: function (el) { var k = el.dataset.k; UI[k] = !UI[k]; ls('ra-ui2', JSON.stringify(UI)); renderLive(); },
   adate2: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); render(); },
   st: function (el) { el.disabled = true; store.setStatus(el.dataset.id, el.dataset.v).then(refreshBook, fail); },
   add: function (el) { var p = myPro(); A.add = { time: el.dataset.t, svc: p.services[0] && p.services[0].id, name: '', phone: '', err: '' }; renderLive(); var f = $('ad-n'); if (f) f.focus(); },

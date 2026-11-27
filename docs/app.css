@@ -233,3 +233,17 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;bac
 .fold.open i{transform:rotate(-135deg) translate(-2px,-2px)}
 .pend .fold{border-top:0;color:var(--gold)}
 .fold:hover i{filter:brightness(1.2)}
+
+/* dia selecionado: horários disponíveis + atendimentos, alinhados */
+.dayp{margin-top:6px;border-top:1px solid var(--line);padding-top:16px;scroll-margin-top:118px}
+.dayh h3{font:500 1.25rem var(--serif)}.dayh h3::first-letter{text-transform:uppercase}
+.dayh .line{margin:6px 0 0}
+.dayp .t{margin:22px 0 10px}
+.dayp .slots{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+.dayp .slot{padding:11px 0}
+.dayp .form{margin-top:12px}
+.att{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.att:first-of-type{border-top:0;padding-top:0}
+.att .tm{padding-top:2px;font:600 1rem var(--sans);color:var(--gold)}
+.att .bk{padding:0}.att .free{min-height:0;padding-top:0}.att .free>span{opacity:1;color:var(--muted)}
+.att .bk .top strong{font-size:1rem}
