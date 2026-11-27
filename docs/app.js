@@ -72,6 +72,8 @@ function calHtml(p, sel, month, kind, act) {
 /* ---------- estado ---------- */
 var S = { view: 'home', pro: null, svc: null, date: null, month: null, time: null, name: '', phone: '', pay: '', err: {}, copied: false, lost: '' };
 try { var sc = JSON.parse(ls('ra-cliente') || '{}'); S.name = sc.name || ''; S.phone = sc.phone || ''; } catch (e) {}
+var UI = { cal: false, pend: true, free: false };
+try { Object.assign(UI, JSON.parse(ls('ra-ui') || '{}')); } catch (e) {}
 var A = { me: null, tab: 'agenda', date: null, month: null, book: [], add: null, unsub: null, confirm: null, formSvc: null, busy: false };
 function isAdm() { return location.hash === '#adm'; }
 var app = $('app');
@@ -170,6 +172,7 @@ function addForm(p, t) {
     '<label class="mini"><span>Nome da cliente</span><input class="input sm" id="ad-n" value="' + esc(A.add.name) + '" placeholder="Nome"></label><label class="mini"><span>Telefone (opcional)</span><input class="input sm" id="ad-p" type="tel" inputmode="numeric" value="' + esc(A.add.phone) + '" placeholder="(11) 90000-0000"></label><span class="err">' + esc(A.add.err || '') + '</span>' +
     '<div class="acts"><button class="mb" data-a="add-x">Cancelar</button><button class="mb" data-a="block" data-t="' + t + '">Bloquear horário</button><button class="mb f" data-a="add-ok">Salvar</button></div></div>';
 }
+function fold(k, label, open, extra) { return '<button class="fold' + (open ? ' open' : '') + '" data-a="fold" data-k="' + k + '" aria-expanded="' + open + '"><span>' + label + '</span><em>' + (extra || '') + '</em><i></i></button>'; }
 function renderLive() {
   var el = $('live'); if (!el) return; var ae = document.activeElement; if (ae && el.contains(ae) && /INPUT|SELECT/.test(ae.tagName)) return;
   var p = myPro(); var ds = upcoming(p, 12, false);
@@ -183,6 +186,7 @@ function renderLive() {
   var total = conf.reduce(function (a, b) { return a + b.price; }, 0), rows;
   if (closed) rows = '<div class="empty" style="margin-top:12px">Dia fechado. Reabra em Horários.</div>';
   else rows = allSlots(p).map(function (t) {
+    if (!UI.free && !day.some(function (b) { return b.time === t; }) && !(A.add && A.add.time === t)) return '';
     var bs = day.filter(function (b) { return b.time === t && b.status !== 'bloqueado'; }), bl = day.filter(function (b) { return b.time === t && b.status === 'bloqueado'; })[0], inner;
     if (bs.length) inner = bs.map(bookCard).join('<div style="height:8px"></div>');
     else if (bl) inner = '<div class="free"><span>Bloqueado</span><button class="mb" data-a="unblock" data-id="' + esc(bl.id) + '">Liberar</button></div>';
@@ -190,10 +194,11 @@ function renderLive() {
     else inner = '<div class="free"><span>Livre</span><button class="plus" data-a="add" data-t="' + t + '" aria-label="Agendar ' + t + '">+</button></div>';
     return '<div class="row"><div class="tm">' + t + '</div><div>' + inner + '</div></div>';
   }).join('');
+  if (!closed) { var nfree = allSlots(p).filter(function (t) { return !day.some(function (b) { return b.time === t; }); }).length; rows = (rows || '<p class="hint" style="margin:10px 0">Nenhum atendimento neste dia.</p>') + (nfree ? fold('free', UI.free ? 'Ocultar horários livres' : 'Mostrar horários livres', UI.free, UI.free ? '' : nfree) : ''); }
   var pend = A.book.filter(function (b) { return b.status === 'novo'; });
-  var pendHtml = pend.length ? '<section class="pend"><p class="t" style="margin-top:18px;color:var(--gold)">Aguardando aprovação · ' + pend.length + '</p>' + pend.map(function (b) { return bookCard(b, true); }).join('') + '</section>' : '';
-  el.innerHTML = pendHtml + '<div style="margin-top:14px">' + chips + '</div><p class="line"><b>' + novos + '</b> a confirmar<i></i><b>' + conf.length + '</b> confirmados<i></i><b>' + brl(total) + '</b> previsto</p>'+
-    '<div class="dh"><h3>' + esc(dlong(date)) + '</h3></div>' + rows;
+  var pendHtml = pend.length ? '<section class="pend" style="margin-top:14px">' + fold('pend', 'Aguardando aprovação', UI.pend, pend.length) + (UI.pend ? pend.map(function (b) { return bookCard(b, true); }).join('') : '') + '</section>' : '';
+  el.innerHTML = pendHtml + '<div style="margin-top:10px">' + fold('cal', esc(dlong(date)), UI.cal, '') + (UI.cal ? chips : '') + '</div><p class="line"><b>' + novos + '</b> a confirmar<i></i><b>' + conf.length + '</b> confirmados<i></i><b>' + brl(total) + '</b> previsto</p>'+
+    rows;
 }
 function tabServ(p) {
   var list = p.services.map(function (s) {
@@ -285,7 +290,8 @@ var ACT = {
   },
   logout: function () { stopLive(); store.logout().then(function () { A.me = null; A.book = []; render(); }); },
   tab: function (el) { if (A.tab === el.dataset.t) return; A.tab = el.dataset.t; A.add = null; A.formSvc = null; A.confirm = null; render(); },
-  adate: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); A.add = null; renderLive(); },
+  adate: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); A.add = null; UI.cal = false; ls('ra-ui', JSON.stringify(UI)); renderLive(); },
+  fold: function (el) { var k = el.dataset.k; UI[k] = !UI[k]; ls('ra-ui', JSON.stringify(UI)); renderLive(); },
   adate2: function (el) { A.date = el.dataset.d; A.month = mkey(A.date); render(); },
   st: function (el) { el.disabled = true; store.setStatus(el.dataset.id, el.dataset.v).then(refreshBook, fail); },
   add: function (el) { var p = myPro(); A.add = { time: el.dataset.t, svc: p.services[0] && p.services[0].id, name: '', phone: '', err: '' }; renderLive(); var f = $('ad-n'); if (f) f.focus(); },
