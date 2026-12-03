@@ -14,18 +14,11 @@ Login de teste do painel (`/#adm`): `rosilene@demo.com` ou `robervania@demo.com`
 ## Situação atual
 - Banco criado no Supabase: projeto `studio-ra` (região São Paulo), com tabelas, regras de segurança, tempo real e cadastro aberto desligado.
 - `docs/config.js` já aponta para esse projeto. A biblioteca do Supabase fica em `docs/vendor/` (versão 2.45.4), sem depender de CDN.
-- Falta: criar os logins da Rosilene e da Robervania e ligar o GitHub Pages.
+- Falta só ligar o GitHub Pages (passo 2 abaixo).
 
-### Logins das profissionais
-No Supabase: **Authentication > Users > Add user > Create new user**, com o e-mail dela, uma **senha provisória** e "Auto Confirm User" marcado. Em **User Metadata** (se aparecer) coloque `{"must_change": true}` para o painel pedir a troca no primeiro acesso. Depois, no **SQL Editor**:
-
-```sql
-insert into staff (email, professional_id) values
-  (lower('EMAIL-DA-ROSILENE'), 'rosilene'),
-  (lower('EMAIL-DA-ROBERVANIA'), 'robervania');
-```
-
-Cada uma troca a senha em **Ajustes > Trocar senha**. O e-mail gratuito do Supabase só entrega para membros da equipe do projeto; para "Esqueci minha senha" funcionar para elas, configure um SMTP próprio em Authentication > Emails (ex.: Resend, plano grátis).
+### Login das profissionais
+No painel (`/#adm`) cada uma toca no próprio nome e digita a senha. A senha não fica no código nem neste repositório (ele é público): só no Supabase. Cada uma pode trocar em **Ajustes > Trocar senha**; se alguém esquecer, redefina em Supabase > Authentication > Users.
+Por baixo, o Supabase usa contas internas que nunca aparecem na tela, ligadas às agendas na tabela `staff`.
 
 ## Colocar no ar de verdade (cerca de 15 minutos)
 

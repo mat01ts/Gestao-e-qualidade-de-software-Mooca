@@ -201,11 +201,14 @@ function vDone() {
 
 /* ================= PAINEL ================= */
 function myPro() { return A.me && byId(CFG.pros, A.me.proId); }
+// Login só com o nome: cada nome corresponde a um e-mail interno no Supabase (nunca aparece na tela).
+var LOGIN_EMAIL = { rosilene: 'rosilene@studiora.example.com', robervania: 'robervania@studiora.example.com' };
 function vLogin() {
-  return demoBanner() + bar('Área das profissionais', 0, 'home') + '<main class="wrap view login"><div class="seal soft">' + IC.lock + '</div><h1>Entrar</h1><p class="lead">Acesso exclusivo de Rosilene e Robervania.</p>' +
-    '<form id="lg" class="panel form" novalidate><div class="field"><label for="l-mail">E-mail</label><input class="input" id="l-mail" type="email" autocomplete="username" autocapitalize="none" value="' + esc(ls('ra-mail') || '') + '"></div>' +
-    '<div class="field"><label for="l-pw">Senha</label><input class="input" id="l-pw" type="password" autocomplete="current-password"></div><span class="err" id="l-err">' + esc(store.authErr || '') + '</span><span class="ok-msg" id="l-ok"></span>' +
-    '<button class="btn gold" data-a="login">' + (A.busy ? 'Entrando…' : 'Entrar') + '</button><button type="button" class="link" data-a="forgot">Esqueci minha senha</button></form>' + (store.demo ? '<p class="hint center">Demonstração: rosilene@demo.com ou robervania@demo.com · senha demo</p>' : '') + '</main>';
+  var who = A.who || ls('ra-who') || '';
+  return demoBanner() + bar('Área das profissionais', 0, 'home') + '<main class="wrap view login"><div class="lockup sm"><span class="mono" role="img" aria-label="Studio R.A"><b>R</b><i>A</i></span></div><h1>Entrar</h1><p class="lead">Escolha seu nome e digite a senha.</p>' +
+    '<form id="lg" class="panel form" novalidate><div class="field"><span class="lbl" id="l-who">Quem é você?</span><div class="seg seg-pro" role="radiogroup" aria-labelledby="l-who">' + proOrder().map(function (x) { return '<button type="button" role="radio" aria-checked="' + (who === x.id) + '" class="' + (who === x.id ? 'on' : '') + '" data-a="who" data-id="' + esc(x.id) + '">' + esc(first(x.name)) + '</button>'; }).join('') + '</div></div>' +
+    '<div class="field"><label for="l-pw">Senha</label><input class="input" id="l-pw" type="password" autocomplete="current-password"></div><span class="err" id="l-err">' + esc(store.authErr || '') + '</span>' +
+    '<button class="btn gold" data-a="login">' + (A.busy ? 'Entrando…' : 'Entrar') + '</button></form>' + (store.demo ? '<p class="hint center">Demonstração: senha demo</p>' : '<p class="hint center">Esqueceu a senha? Fale com quem administra o site.</p>') + '</main>';
 }
 function vSetPw() {
   var k = PW.kind, t = { invite: ['Bem-vinda ao painel', 'Crie sua senha para acessar a agenda do Studio R.A.'], first: ['Bem-vinda ao painel', 'Por segurança, troque a senha provisória por uma só sua.'], recovery: ['Crie uma nova senha', 'Escolha uma senha nova para entrar no painel.'], change: ['Trocar senha', 'Escolha uma senha nova para o painel.'] }[k] || ['Nova senha', ''];
@@ -394,10 +397,13 @@ var ACT = {
   },
   copy: function () { var p = byId(CFG.pros, S.pro), s = p && byId(p.services, S.svc); if (!s) return; var t = msg(p, s), ok = function () { S.copied = true; render(); toast('Mensagem copiada'); }; try { navigator.clipboard.writeText(t).then(ok, ok); } catch (e) { ok(); } },
   again: function () { S.pro = S.svc = S.date = S.time = S.month = null; S.pay = ''; go('home'); },
+  who: function (el) { tap(); A.who = el.dataset.id; ls('ra-who', A.who); var pw = $('l-pw') ? $('l-pw').value : ''; render(); var f = $('l-pw'); if (f) { f.value = pw; f.focus(); } },
   login: function () {
-    if (A.busy) return; var m = $('l-mail').value.trim(), pw = $('l-pw').value; if (!m || !pw) { $('l-err').textContent = 'Digite e-mail e senha.'; return; }
-    A.busy = true; ls('ra-mail', m);
-    store.login(m, pw).then(function (me) { A.busy = false; if (me && me.mustChange) { PW.on = true; PW.kind = 'first'; PW.err = ''; history.replaceState(null, '', location.pathname + '#adm'); render(); return; } A.me = me; if (location.hash !== '#adm') history.replaceState(null, '', location.pathname + '#adm'); A.book = []; A.loaded = false; A.tab = 'agenda'; render(); enterAdmin(); }, function (e) { A.busy = false; render(); $('l-err').textContent = e.message; $('l-mail').value = m; });
+    if (A.busy) return; var who = A.who || ls('ra-who'), pw = $('l-pw').value;
+    if (!who || !LOGIN_EMAIL[who]) { $('l-err').textContent = 'Toque no seu nome.'; return; }
+    if (!pw) { $('l-err').textContent = 'Digite a senha.'; return; }
+    var m = LOGIN_EMAIL[who]; A.busy = true;
+    store.login(m, pw).then(function (me) { A.busy = false; if (me && me.mustChange) { PW.on = true; PW.kind = 'first'; PW.err = ''; history.replaceState(null, '', location.pathname + '#adm'); render(); return; } A.me = me; if (location.hash !== '#adm') history.replaceState(null, '', location.pathname + '#adm'); A.book = []; A.loaded = false; A.tab = 'agenda'; render(); enterAdmin(); }, function (e) { A.busy = false; render(); $('l-err').textContent = e.message; });
   },
   setpw: function () {
     if (PW.busy) return; var a = $('p-1').value, b = $('p-2').value;

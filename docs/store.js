@@ -69,7 +69,7 @@
       },
       async login(email, pw) {
         var r = await sb.auth.signInWithPassword({ email: email, password: pw });
-        if (r.error) throw new Error('Email ou senha incorretos.');
+        if (r.error) throw new Error('Senha incorreta.');
         return this.me();
       },
       async logout() { await sb.auth.signOut(); },
@@ -143,8 +143,8 @@
         d.bookings.push(Object.assign({}, b, { id: uid(), svcName: s.name, price: s.price, status: 'novo', manual: false, createdAt: new Date().toISOString() })); save(d);
       },
       async login(email, pw) {
-        var m = { 'rosilene@demo.com': 'rosilene', 'robervania@demo.com': 'robervania' }[String(email).trim().toLowerCase()];
-        if (!m || pw !== 'demo') throw new Error('Demonstração: use rosilene@demo.com ou robervania@demo.com, senha demo.');
+        var m = { 'rosilene@studiora.example.com': 'rosilene', 'robervania@studiora.example.com': 'robervania' }[String(email).trim().toLowerCase()];
+        if (!m || pw !== 'demo') throw new Error('Senha incorreta.');
         session = { email: email, proId: m }; try { sessionStorage.setItem('ra-demo-user', JSON.stringify(session)); } catch (e) {} return session;
       },
       async logout() { session = null; try { sessionStorage.removeItem('ra-demo-user'); } catch (e) {} },
