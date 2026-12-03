@@ -32,12 +32,12 @@ Por baixo, o Supabase usa contas internas que nunca aparecem na tela, ligadas à
 A anon key é pública por desenho. Quem protege os dados são as regras do banco (RLS): a cliente só consegue criar reserva e ver quais horários estão ocupados, nunca nomes ou telefones; cada profissional lê e altera só a própria agenda.
 
 ### 2. Hospedagem (GitHub Pages, grátis)
-No GitHub: **Settings > Pages > Build and deployment > Deploy from a branch**, branch `main`, pasta `/docs`. O endereço fica `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`. O painel é esse endereço terminando em `/#adm`.
+No GitHub: **Settings > Pages > Build and deployment > Deploy from a branch**, branch `main`, pasta `/docs`. Endereço atual: `https://mat01ts.github.io/studio-ra/` (o painel é esse endereço terminando em `#adm`). O Pages publica a raiz da branch; `index.html` da raiz redireciona para `docs/`.
 (Depois dá para ligar um domínio próprio nas mesmas configurações.)
 
 
 ### 3. Prévia do link no WhatsApp
-Para a imagem do Studio aparecer quando o link for compartilhado, abra `docs/index.html` e troque `content="og.png"` pelo endereço completo, por exemplo `content="https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/og.png"`.
+Já configurada com o endereço completo da imagem (`docs/og.png`). Se o endereço do site mudar (ex.: domínio próprio), atualize `og:image` em `index.html` e `docs/index.html`.
 
 ### 4. Instalar como app no celular
 O site já vem com ícone e manifesto. No Android (Chrome): menu ⋮ > **Adicionar à tela inicial**. No iPhone (Safari): **Compartilhar > Adicionar à Tela de Início**. Vale para clientes e para o painel das profissionais.
