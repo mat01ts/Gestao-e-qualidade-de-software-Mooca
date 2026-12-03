@@ -113,7 +113,8 @@ try { var sc = JSON.parse(ls('ra-cliente') || '{}'); S.name = sc.name || ''; S.p
 var UI = { month: false, pend: true };
 try { Object.assign(UI, JSON.parse(ls('ra-ui3') || '{}')); } catch (e) {}
 var A = { me: null, tab: 'agenda', date: null, month: null, wstart: null, book: [], add: null, unsub: null, confirm: null, formSvc: null, busy: false };
-function isAdm() { return location.hash === '#adm'; }
+var PW = { on: !!store.authType, kind: store.authType, busy: false, err: '' };
+function isAdm() { return location.hash === '#adm' || (!!store.authErr && !A.me); }
 var app = $('app');
 
 /* ================= CLIENTE ================= */
@@ -203,8 +204,15 @@ function myPro() { return A.me && byId(CFG.pros, A.me.proId); }
 function vLogin() {
   return demoBanner() + bar('Área das profissionais', 0, 'home') + '<main class="wrap view login"><div class="seal soft">' + IC.lock + '</div><h1>Entrar</h1><p class="lead">Acesso exclusivo de Rosilene e Robervania.</p>' +
     '<form id="lg" class="panel form" novalidate><div class="field"><label for="l-mail">E-mail</label><input class="input" id="l-mail" type="email" autocomplete="username" autocapitalize="none" value="' + esc(ls('ra-mail') || '') + '"></div>' +
-    '<div class="field"><label for="l-pw">Senha</label><input class="input" id="l-pw" type="password" autocomplete="current-password"></div><span class="err" id="l-err"></span>' +
-    '<button class="btn gold" data-a="login">' + (A.busy ? 'Entrando…' : 'Entrar') + '</button></form>' + (store.demo ? '<p class="hint center">Demonstração: rosilene@demo.com ou robervania@demo.com · senha demo</p>' : '') + '</main>';
+    '<div class="field"><label for="l-pw">Senha</label><input class="input" id="l-pw" type="password" autocomplete="current-password"></div><span class="err" id="l-err">' + esc(store.authErr || '') + '</span><span class="ok-msg" id="l-ok"></span>' +
+    '<button class="btn gold" data-a="login">' + (A.busy ? 'Entrando…' : 'Entrar') + '</button><button type="button" class="link" data-a="forgot">Esqueci minha senha</button></form>' + (store.demo ? '<p class="hint center">Demonstração: rosilene@demo.com ou robervania@demo.com · senha demo</p>' : '') + '</main>';
+}
+function vSetPw() {
+  var k = PW.kind, t = { invite: ['Bem-vinda ao painel', 'Crie sua senha para acessar a agenda do Studio R.A.'], first: ['Bem-vinda ao painel', 'Por segurança, troque a senha provisória por uma só sua.'], recovery: ['Crie uma nova senha', 'Escolha uma senha nova para entrar no painel.'], change: ['Trocar senha', 'Escolha uma senha nova para o painel.'] }[k] || ['Nova senha', ''];
+  return '<main class="wrap view login"><div class="lockup sm">' + '<span class="mono" role="img" aria-label="Studio R.A"><b>R</b><i>A</i></span></div><h1>' + t[0] + '</h1><p class="lead">' + t[1] + '</p>' +
+    '<form id="pw" class="panel form" novalidate><div class="field"><label for="p-1">Nova senha</label><input class="input" id="p-1" type="password" autocomplete="new-password" minlength="8"></div>' +
+    '<div class="field"><label for="p-2">Repita a senha</label><input class="input" id="p-2" type="password" autocomplete="new-password"></div><span class="err" id="p-err">' + esc(PW.err) + '</span>' +
+    '<button class="btn gold" data-a="setpw">' + (PW.busy ? 'Salvando…' : k === 'change' ? 'Salvar nova senha' : 'Salvar senha e entrar') + '</button>' + (k === 'change' ? '<button type="button" class="link" data-a="pwx">Cancelar</button>' : '') + '</form><p class="hint center">Mínimo de 8 caracteres.</p></main>';
 }
 function pending() { var td = today(); return A.book.filter(function (b) { return b.status === 'novo' && b.date >= td; }).length; }
 function vAdmin() {
@@ -292,7 +300,7 @@ function tabSet(p) {
     '<label class="field"><span class="lbl">Especialidade</span><input class="input" id="s-r" value="' + esc(p.role) + '"></label><button class="btn gold" data-a="psave">Salvar perfil</button></section>' +
     '<section class="panel"><div class="panel-h"><div><h3>Formas de pagamento</h3><small class="muted">Valem para as duas agendas.</small></div></div><div class="chips2">' + CFG.payments.map(function (x) { return '<span class="chip">' + esc(x) + '<button data-a="pdel" data-v="' + esc(x) + '" aria-label="Remover ' + esc(x) + '">×</button></span>'; }).join('') + '</div>' +
     '<div class="addrow"><input class="input" id="p-n" placeholder="Ex.: Pix parcelado"><button class="btn soft sm" data-a="padd">Adicionar</button></div></section>' +
-    '<section class="panel rows"><button class="row" data-a="home"><span class="row-i">' + IC.site + '</span><span class="row-b"><b>Ver a agenda das clientes</b></span><span class="go">' + IC.next + '</span></button><button class="row" data-a="logout"><span class="row-i">' + IC.out + '</span><span class="row-b"><b>Sair da conta</b></span></button></section>';
+    '<section class="panel rows"><button class="row" data-a="chpw"><span class="row-i">' + IC.lock + '</span><span class="row-b"><b>Trocar senha</b></span><span class="go">' + IC.next + '</span></button><button class="row" data-a="home"><span class="row-i">' + IC.site + '</span><span class="row-b"><b>Ver a agenda das clientes</b></span><span class="go">' + IC.next + '</span></button><button class="row" data-a="logout"><span class="row-i">' + IC.out + '</span><span class="row-b"><b>Sair da conta</b></span></button></section>';
 }
 
 /* ---------- gaveta inferior (agendar / editar serviço) ---------- */
@@ -323,7 +331,8 @@ function closeSheet() { A.add = null; A.formSvc = null; A.confirm = null; render
 var lastKey = '';
 function render() {
   var html, key;
-  if (isAdm()) { key = 'adm' + (A.me ? A.tab : 'login'); html = !A.me ? vLogin() : vAdmin(); }
+  if (PW.on) { key = 'pw'; html = vSetPw(); }
+  else if (isAdm()) { key = 'adm' + (A.me ? A.tab : 'login'); html = !A.me ? vLogin() : vAdmin(); }
   else { key = S.view; html = !ready ? '<header class="hero"><div class="wrap">' + lockup() + '</div></header><main class="wrap"><div class="skel"></div><div class="skel"></div></main>' : S.view === 'services' ? vServices() : S.view === 'time' ? vTime() : S.view === 'form' ? vForm() : S.view === 'done' ? vDone() : vHome(); }
   var y = window.scrollY, same = key === lastKey; app.innerHTML = html;
   document.body.classList.toggle('is-adm', isAdm() && !!A.me);
@@ -352,7 +361,7 @@ function enterAdmin() {
     A.poll = setInterval(function () { if (isAdm()) refreshBook(); }, 30000);
   });
 }
-function adminInit() { return store.me().then(function (m) { A.me = m; render(); if (m) enterAdmin(); }, function () { render(); }); }
+function adminInit() { return store.me().then(function (m) { if (m && m.mustChange) { PW.on = true; PW.kind = 'first'; render(); return; } A.me = m; render(); if (m) enterAdmin(); }, function () { render(); }); }
 function fail(e) { toast(e && e.code === 'taken' ? 'Esse horário já está ocupado.' : 'Não consegui salvar. Tente de novo.'); }
 function reloadCfg() { return store.config().then(function (c) { CFG = c; }); }
 function money(v) { var n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); if (String(v).indexOf(',') < 0 && String(v).indexOf('.') >= 0) n = parseFloat(v); return isNaN(n) ? 0 : Math.round(n * 100) / 100; }
@@ -388,7 +397,24 @@ var ACT = {
   login: function () {
     if (A.busy) return; var m = $('l-mail').value.trim(), pw = $('l-pw').value; if (!m || !pw) { $('l-err').textContent = 'Digite e-mail e senha.'; return; }
     A.busy = true; ls('ra-mail', m);
-    store.login(m, pw).then(function (me) { A.busy = false; A.me = me; A.book = []; A.loaded = false; A.tab = 'agenda'; render(); enterAdmin(); }, function (e) { A.busy = false; render(); $('l-err').textContent = e.message; $('l-mail').value = m; });
+    store.login(m, pw).then(function (me) { A.busy = false; if (me && me.mustChange) { PW.on = true; PW.kind = 'first'; PW.err = ''; history.replaceState(null, '', location.pathname + '#adm'); render(); return; } A.me = me; if (location.hash !== '#adm') history.replaceState(null, '', location.pathname + '#adm'); A.book = []; A.loaded = false; A.tab = 'agenda'; render(); enterAdmin(); }, function (e) { A.busy = false; render(); $('l-err').textContent = e.message; $('l-mail').value = m; });
+  },
+  setpw: function () {
+    if (PW.busy) return; var a = $('p-1').value, b = $('p-2').value;
+    if (a.length < 8) { $('p-err').textContent = 'Use pelo menos 8 caracteres.'; return; }
+    if (a !== b) { $('p-err').textContent = 'As duas senhas não são iguais.'; return; }
+    PW.busy = true; render();
+    store.setPassword(a).then(function (me) { var wasChange = PW.kind === 'change'; PW.on = false; PW.busy = false; PW.err = ''; A.me = me; if (!wasChange) A.tab = 'agenda'; history.replaceState(null, '', location.pathname + '#adm'); render(); toast(wasChange ? 'Senha alterada' : 'Senha criada'); if (!wasChange) enterAdmin(); },
+      function (e) { PW.busy = false; PW.err = e.message; render(); });
+  },
+  pwx: function () { PW.on = false; PW.err = ''; render(); },
+  chpw: function () { PW.on = true; PW.kind = 'change'; PW.err = ''; render(); },
+  forgot: function () {
+    var m = $('l-mail').value.trim(), er = $('l-err'), ok = $('l-ok');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) { er.textContent = 'Digite seu e-mail acima e toque de novo.'; ok.textContent = ''; return; }
+    if (store.demo) { er.textContent = ''; ok.textContent = 'Na demonstração a senha é demo.'; return; }
+    er.textContent = ''; ok.textContent = 'Enviando…';
+    store.resetPassword(m).then(function () { ls('ra-mail', m); ok.textContent = 'Pronto! Enviamos um link para ' + m + '. Abra o e-mail neste aparelho.'; }, function (e) { ok.textContent = ''; er.textContent = e.message; });
   },
   logout: function () { stopLive(); store.logout().then(function () { A.me = null; A.book = []; A.loaded = false; A.add = A.formSvc = null; render(); }); },
   tab: function (el) { if (A.tab === el.dataset.t) return; tap(); A.tab = el.dataset.t; A.add = null; A.formSvc = null; A.confirm = null; render(); },
@@ -426,7 +452,7 @@ app.addEventListener('click', function (e) {
   if (k === 'time' && !el.dataset.t) k = 'time_back';
   var f = ACT[k]; if (!f) return; if (el.tagName === 'BUTTON' || el.classList.contains('sheet-bg')) e.preventDefault(); f(el);
 });
-app.addEventListener('submit', function (e) { e.preventDefault(); if (e.target.id === 'lg') ACT.login(); else ACT.confirm(); });
+app.addEventListener('submit', function (e) { e.preventDefault(); if (e.target.id === 'lg') ACT.login(); else if (e.target.id === 'pw') ACT.setpw(); else ACT.confirm(); });
 app.addEventListener('input', function (e) {
   var el = e.target;
   if (el.id === 'f-phone') { el.value = fphone(el.value); S.phone = el.value; } else if (el.id === 'f-name') S.name = el.value;

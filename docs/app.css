@@ -372,3 +372,8 @@ a.mb{width:38px;padding:0;color:#4fd98a}
 .seg-pro{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--surface);border:1px solid var(--line)}
 .seg-pro button{padding:10px 0;font-size:.92rem}
 .seg-pro button.on{background:var(--gold);color:var(--gold-ink);font-weight:600}
+
+.ok-msg{font-size:.86rem;color:var(--ok)}
+.ok-msg:empty{display:none}
+.login .link{margin-top:0}
+.lockup.sm .mono{font-size:8px}

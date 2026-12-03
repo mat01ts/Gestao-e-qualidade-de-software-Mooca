@@ -26,11 +26,28 @@
   }
 
   /* ================= Supabase ================= */
+  // Links de convite / recuperação de senha chegam com o tipo no endereço (#...type=invite).
+  var hashNow = location.hash || '';
+  var authType = (hashNow.match(/type=(invite|recovery)/) || [])[1] || null;
+  var authErr = /error_code=|error=/.test(hashNow) ? 'O link expirou ou já foi usado. Na tela de login, toque em “Esqueci minha senha” para receber outro.' : '';
   function makeLive() {
     var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
     function ck(r) { if (r.error) { var e = new Error(r.error.message); e.code = r.error.code; throw e; } return r.data; }
     return {
       demo: false,
+      authType: authType,
+      authErr: authErr,
+      async setPassword(pw) {
+        // espera a sessão do link (convite/recuperação) ficar pronta
+        for (var i = 0; i < 20; i++) { var s = (await sb.auth.getSession()).data.session; if (s) break; await new Promise(function (r) { setTimeout(r, 250); }); }
+        var r = await sb.auth.updateUser({ password: pw, data: { must_change: false } });
+        if (r.error) throw new Error(/same|different/i.test(r.error.message) ? 'Use uma senha diferente da anterior.' : /weak|short|least/i.test(r.error.message) ? 'Senha fraca: use pelo menos 8 caracteres.' : 'Não consegui salvar a senha. Peça um novo link.');
+        return this.me();
+      },
+      async resetPassword(email) {
+        var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+        if (r.error) throw new Error(/rate|seconds/i.test(r.error.message) ? 'Aguarde um minuto antes de pedir outro link.' : 'Não consegui enviar o e-mail. Confira o endereço.');
+      },
       async config() {
         var td = ymd(new Date());
         var r = await Promise.all([
@@ -58,9 +75,9 @@
       async logout() { await sb.auth.signOut(); },
       async me() {
         var s = ck(await sb.auth.getSession()).session; if (!s) return null;
+        var mc = !!(s.user.user_metadata && s.user.user_metadata.must_change);
         var r = await sb.from('staff').select('professional_id').limit(1);
-        var rows = ck(r); if (!rows.length) return { email: s.user.email, proId: null };
-        return { email: s.user.email, proId: rows[0].professional_id };
+        var rows = ck(r); return { email: s.user.email, proId: rows.length ? rows[0].professional_id : null, mustChange: mc };
       },
       async bookings(proId) {
         var d = ck(await sb.from('bookings').select('*').eq('professional_id', proId).gte('day', ymd(new Date())).order('day').order('slot'));
@@ -114,6 +131,10 @@
     function taken(d, b) { return d.bookings.some(function (x) { return x.proId === b.proId && x.date === b.date && x.time === b.time && x.status !== 'cancelado'; }); }
     return {
       demo: true,
+      authType: null,
+      authErr: '',
+      async setPassword() { return session; },
+      async resetPassword() {},
       async config() { var d = load(); return { pros: d.pros, payments: d.payments }; },
       async taken() { return load().bookings.filter(function (b) { return b.status !== 'cancelado'; }).map(function (b) { return { proId: b.proId, date: b.date, time: b.time }; }); },
       async book(b) {
