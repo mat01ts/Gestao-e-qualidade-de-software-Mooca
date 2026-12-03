@@ -65,7 +65,11 @@
       },
       async book(b) {
         var r = await sb.from('bookings').insert(toRow(b));
-        if (r.error) { var e = new Error(r.error.message); e.code = r.error.code === '23505' ? 'taken' : 'fail'; throw e; }
+        if (r.error) {
+          var m = r.error.message || '', e = new Error(m);
+          e.code = r.error.code === '23505' ? 'taken' : /limite por telefone/.test(m) ? 'limit-phone' : /limite por hora/.test(m) ? 'limit-hour' : /telefone/.test(m) ? 'phone' : /fechado|sem atendimento/.test(m) ? 'closed' : 'fail';
+          throw e;
+        }
       },
       async login(email, pw) {
         var r = await sb.auth.signInWithPassword({ email: email, password: pw });

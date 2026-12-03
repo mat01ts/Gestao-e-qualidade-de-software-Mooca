@@ -42,6 +42,22 @@ Já configurada com o endereço completo da imagem (`docs/og.png`). Se o endere�
 ### 4. Instalar como app no celular
 O site já vem com ícone e manifesto. No Android (Chrome): menu ⋮ > **Adicionar à tela inicial**. No iPhone (Safari): **Compartilhar > Adicionar à Tela de Início**. Vale para clientes e para o painel das profissionais.
 
+## Segurança
+O repositório é público e isso é seguro: não há senhas, tokens nem a chave de administrador do banco no código ou no histórico. A única chave no site (`anon`) é pública por desenho.
+
+O que protege os dados (testado atacando o banco com a chave pública):
+- A cliente só cria reserva e vê quais horários estão ocupados; não lê nomes, telefones nem logins.
+- Ninguém sem login altera ou apaga reservas, serviços, WhatsApp, folgas ou formas de pagamento.
+- Cadastro aberto desligado: só existem as contas criadas pelo dono.
+- Preço e status vêm do banco, não do navegador. Telefone obrigatório.
+- Contra robôs: no máximo 2 pedidos aguardando por telefone e 12 pedidos novos por hora por profissional (`supabase/seguranca.sql`).
+- O site só carrega código dele mesmo (política de segurança no `docs/index.html`), e nomes digitados nunca viram código no painel.
+
+Cuidados que dependem de vocês:
+- Cada profissional deve usar uma senha forte e só dela (Ajustes > Trocar senha).
+- Não colar tokens ou senhas em chats; o token usado na instalação deve ser apagado em Supabase > Account > Access Tokens.
+- LGPD: as reservas guardam nome e telefone. Apague reservas antigas de tempos em tempos (SQL Editor: `delete from bookings where day < current_date - 180;`).
+
 ## Como funciona
 - **Cliente:** escolhe profissional, serviço, dia e horário; informa nome, telefone e forma de pagamento (sem cadastro). A reserva é gravada no banco na hora, o horário some para as outras clientes (o banco impede reserva dupla) e aparece um botão para avisar a profissional no WhatsApp com a mensagem pronta.
 - **Painel (`/#adm`):** cada profissional entra com o próprio e-mail e senha. Agenda ao vivo por horário (confirmar, concluir, cancelar, agendar manualmente, bloquear), serviços e valores, dias e horários de atendimento, folgas, WhatsApp e formas de pagamento.

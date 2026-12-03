@@ -79,7 +79,8 @@ language sql stable security definer set search_path = public as $$
   );
 $$;
 
--- Cliente (sem login) não escolhe preço nem status: o banco preenche e valida.
+-- Cliente (sem login) não escolhe preço nem status: o banco preenche e valida,
+-- exige telefone e limita pedidos (contra robôs).
 create or replace function bookings_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare s services; p professionals;
@@ -98,10 +99,26 @@ begin
   if exists (select 1 from closed_days where professional_id = p.id and day = new.day) then
     raise exception 'dia fechado';
   end if;
+  -- telefone obrigatório (DDD + número)
+  if length(coalesce(new.client_phone, '')) not between 10 and 11 then
+    raise exception 'telefone invalido';
+  end if;
+  -- no máximo 2 pedidos aguardando aprovação por telefone
+  if (select count(*) from bookings
+        where client_phone = new.client_phone and status = 'novo' and day >= current_date) >= 2 then
+    raise exception 'limite por telefone';
+  end if;
+  -- freio contra robô: no máximo 12 pedidos novos por hora por profissional
+  if (select count(*) from bookings
+        where professional_id = new.professional_id and status = 'novo' and not manual
+          and created_at > now() - interval '1 hour') >= 12 then
+    raise exception 'limite por hora';
+  end if;
   new.service_name := s.name;
   new.price        := s.price;
   new.status       := 'novo';
   new.manual       := false;
+  new.created_at   := now();
   return new;
 end $$;
 

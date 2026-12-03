@@ -392,7 +392,13 @@ var ACT = {
     store.book({ proId: p.id, svcId: s.id, date: S.date, time: S.time, name: S.name.trim(), phone: dig(S.phone), pay: S.pay }).then(function () {
       S.busy = false; ls('ra-cliente', JSON.stringify({ name: S.name.trim(), phone: S.phone })); TAKEN[tkey(p.id, S.date, S.time)] = 1; S.copied = false; go('done');
     }, function (er) {
-      S.busy = false; if (er.code === 'taken') { S.lost = 'Esse horário acabou de ser ocupado. Escolha outro.'; S.time = null; loadTaken().then(function () { go('time'); }); } else { toast('Não consegui reservar. Tente de novo.'); render(); }
+      S.busy = false; if (er.code === 'taken') { S.lost = 'Esse horário acabou de ser ocupado. Escolha outro.'; S.time = null; loadTaken().then(function () { go('time'); }); } else {
+        var p2 = byId(CFG.pros, S.pro), w = p2 ? fwhats(p2.whats) : '';
+        var msgs = { 'limit-phone': 'Você já tem 2 pedidos aguardando aprovação. Fale com ' + (p2 ? first(p2.name) : 'a profissional') + ' no WhatsApp ' + w + '.', 'limit-hour': 'Muitos pedidos agora. Tente em alguns minutos ou chame no WhatsApp ' + w + '.', 'phone': 'Confira o WhatsApp com DDD.', 'closed': 'Esse dia acabou de ser fechado. Escolha outro.' };
+        if (er.code === 'phone') { S.err = { phone: msgs.phone }; render(); return; }
+        if (er.code === 'closed') { S.time = null; loadAll().then(function () { go('time'); toast(msgs.closed); }); return; }
+        toast(msgs[er.code] || 'Não consegui reservar. Tente de novo.'); render();
+      }
     });
   },
   copy: function () { var p = byId(CFG.pros, S.pro), s = p && byId(p.services, S.svc); if (!s) return; var t = msg(p, s), ok = function () { S.copied = true; render(); toast('Mensagem copiada'); }; try { navigator.clipboard.writeText(t).then(ok, ok); } catch (e) { ok(); } },
